@@ -137,4 +137,20 @@ class File
     {
         return filemtime($file);
     }
+
+    /**
+     * Generate a hash value using the contents of a given file
+     *
+     * @param string $algo Name of selected hashing algorithm
+     * @param string $file URL describing location of file to be hashed; Supports fopen wrappers.
+     * @param bool $binary [optional] When set to <b>TRUE</b>, outputs raw binary data.
+     * <b>FALSE</b> outputs lowercase hexits.
+     * @return string|false a string containing the calculated message digest as lowercase hexits
+     *  unless <i>binary</i> is set to true in which case the raw
+     *  binary representation of the message digest is returned.
+     */
+    public function hash(string $algo, string $file, bool $binary): string|false
+    {
+        return hash_file($algo, $file, $binary);
+    }
 }

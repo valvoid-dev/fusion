@@ -130,6 +130,8 @@ class File extends Remote
 
         switch ($this->api->getStatus($code, $headers)) {
             case Status::OK:
+                $this->verifyIntegrity($headers, $content);
+
                 $wrapper = $this->box->get(Wrapper::class);
 
                 if ($wrapper->put($this->file, $content) === false)
@@ -189,5 +191,51 @@ class File extends Remote
                     $this->url
                 );
         }
+    }
+
+    /**
+     * Verifies file integrity.
+     *
+     * @param array $headers Response headers.
+     * @param string $content File content.
+     * @throws Error Internal error.
+     */
+    private function verifyIntegrity(array $headers, string $content): void
+    {
+        // verify file integrity if
+        // registry supports SHA-256 Content-Digest with
+        // raw binary 32-byte value
+        foreach ($headers as $header)
+            if (str_starts_with($header, "content-digest: sha-256=:")) {
+
+                // 25 = strlen("content-digest: sha-256=:")
+                $digest = substr($header, 25);
+                $digest = strstr($digest, ':', true);
+
+                if ($digest === false)
+                    throw new Error(
+                        "Invalid content digest syntax " .
+                        "for file '$this->file'."
+                    );
+
+                $digest = base64_decode($digest, true);
+
+                if ($digest === false || strlen($digest) !== 32)
+                    throw new Error(
+                        "Invalid SHA-256 content digest " .
+                        "for file '$this->file'."
+                    );
+
+                $hash = hash("sha256", $content,
+                    true);
+
+                if (hash_equals($hash, $digest) === false)
+                    throw new Error(
+                        "Content digest verification " .
+                        "failed for file '$this->file'."
+                    );
+
+                break;
+            }
     }
 }

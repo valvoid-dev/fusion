@@ -31,6 +31,7 @@ use Valvoid\Fusion\Hub\Requests\Remote\Lifecycle;
 use Valvoid\Fusion\Log\Events\Errors\Request;
 use Valvoid\Fusion\Log\Log;
 use Valvoid\Fusion\Wrappers\Curl;
+use Valvoid\Fusion\Wrappers\File;
 use Valvoid\Fusion\Wrappers\Stream;
 use Valvoid\Reflex\Test\Wrapper;
 use Valvoid\Fusion\Log\Events\Errors\Request as RequestError;
@@ -113,6 +114,7 @@ class ArchiveTest extends Wrapper
         $curl = $this->createMock(Curl::class);
         $stream = $this->createMock(Stream::class);
         $dir = $this->createMock(Dir::class);
+        $file = $this->createMock(File::class);
         $source = [
             "api" => "#0",
             "path" => "#1",
@@ -138,6 +140,8 @@ class ArchiveTest extends Wrapper
             ->return($curl)
             ->expect(class: Stream::class)
             ->return($stream)
+            ->expect(class: File::class)
+            ->return($file)
             ->expect(class: Dir::class)
             ->return($dir);
 
@@ -168,16 +172,35 @@ class ArchiveTest extends Wrapper
             ->fake("close")
             ->return(true);
 
+        $file->fake("hash")
+            ->expect(algo: "sha256", file: "#5/archive", binary: true)
+            ->return(hash("sha256", "#", true));
+
         $dir->fake("rename")
             ->expect(from: "#5/archive", to: "#5/archive.zip");
 
-        $archive = new Archive(
-            box: $box,
+        $archive = new class(box: $box,
             id: 2,
             cache: $cache,
             source: $source,
-            api: $api
-        );
+            api: $api) extends Archive
+        {
+            public function __construct(Box $box, int $id, Cache $cache,
+                array $source, Remote $api)
+            {
+                $hash = hash("sha256", "#", true);
+                $hash = base64_encode($hash);
+
+                $this->headers = [
+                    "request" => [],
+                    "response" => [
+                        0 => "content-digest: sha-256=:$hash:"
+                    ]
+                ];
+
+                parent::__construct($box, $id, $cache, $source, $api);
+            }
+        };
 
         $this->validate($archive->getLifecycle(0, "#"))
             ->as(Lifecycle::DONE);

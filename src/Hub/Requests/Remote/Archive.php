@@ -30,6 +30,7 @@ use Valvoid\Fusion\Log\Events\Errors\Error;
 use Valvoid\Fusion\Log\Events\Errors\Request;
 use Valvoid\Fusion\Log\Log;
 use Valvoid\Fusion\Wrappers\Stream;
+use Valvoid\Fusion\Wrappers\File;
 
 /**
  * Remote archive synchronization request.
@@ -138,6 +139,8 @@ class Archive extends Remote
                         "Can't close the stream \"$this->dir/archive\"."
                     );
 
+                $this->verifyIntegrity($headers);
+
                 // clear header callback
                 // enable destruct
                 $this->curl->reset();
@@ -241,5 +244,51 @@ class Archive extends Remote
                 "Can't reset the stream " .
                 "\"$this->dir/archive.zip\"."
             );
+    }
+
+    /**
+     * Verifies file integrity.
+     *
+     * @param array $headers Response headers.
+     * @throws Error Internal error.
+     */
+    private function verifyIntegrity(array $headers): void
+    {
+        // verify file integrity if
+        // registry supports SHA-256 Content-Digest with
+        // raw binary 32-byte value
+        foreach ($headers as $header)
+            if (str_starts_with($header, "content-digest: sha-256=:")) {
+
+                // 25 = strlen("content-digest: sha-256=:")
+                $digest = substr($header, 25);
+                $digest = strstr($digest, ':', true);
+
+                if ($digest === false)
+                    throw new Error(
+                        "Invalid content digest syntax " .
+                        "for file '$this->dir/archive'."
+                    );
+
+                $digest = base64_decode($digest, true);
+
+                if ($digest === false || strlen($digest) !== 32)
+                    throw new Error(
+                        "Invalid SHA-256 content digest " .
+                        "for file '$this->dir/archive'."
+                    );
+
+                $hash = $this->box->get(File::class)
+                    ->hash("sha256", "$this->dir/archive",
+                        true);
+
+                if (hash_equals($hash, $digest) === false)
+                    throw new Error(
+                        "Content digest verification " .
+                        "failed for file '$this->dir/archive'."
+                    );
+
+                break;
+            }
     }
 }

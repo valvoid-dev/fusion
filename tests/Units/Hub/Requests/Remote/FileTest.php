@@ -167,15 +167,30 @@ class FileTest extends Wrapper
             ->expect(file: "#5#9", data: "###")
             ->return(true);
 
-        $file = new File(
-            box: $box,
+        $file = new class(box: $box,
             id: 2,
             cache: $cache,
             source: $source,
             path: "#8",
             filename: "#9",
-            api: $api
-        );
+            api: $api) extends File
+        {
+            public function __construct(Box $box, int $id, Cache $cache,
+                array $source, string $path, string $filename, Remote $api)
+            {
+                $hash = hash("sha256", "###", true);
+                $hash = base64_encode($hash);
+
+                $this->headers = [
+                    "request" => [],
+                    "response" => [
+                        0 => "content-digest: sha-256=:$hash:"
+                    ]
+                ];
+
+                parent::__construct($box, $id, $cache, $source, $path, $filename, $api);
+            }
+        };
 
         $file->addCacheId(1);
         $this->validate($file->getLifecycle(0, "###"))
