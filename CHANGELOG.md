@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.0.1](/../../compare/2.0...2.0.1) - Nov 3, 2026
+
+- Fix logical OR reference filtering ([#53](https://gitlab.com/valvoid/fusion/code/-/issues/53))
+
 ## [2.0.0](/../../compare/1.2...2.0) - Mar 27, 2026
 
 - Rename PrefixAutoloader ([#40](https://gitlab.com/valvoid/fusion/code/-/issues/40))
