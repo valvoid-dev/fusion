@@ -29,9 +29,10 @@ use Valvoid\Fusion\Util\Pattern\Interpreter as PatternInterpreter;
 class Normalizer
 {
     /**
-     * Returns versions.
+     * Returns versions that pass reference pattern.
      *
-     * @param array $reference Reference.
+     * @param array $versions All versions.
+     * @param array $reference Reference pattern to test versions against.
      * @return array<string, array{
      *     build: string,
      *     release: string,
@@ -39,60 +40,44 @@ class Normalizer
      *     major: string,
      *     minor: string,
      *     patch: string
-     * }> Versions.
+     * }> Filtered versions.
      */
     public static function getFilteredVersions(array &$versions, array $reference): array
     {
-        // per round brackets
-        $wrapper = [];
-        $skip = false;
+        $intersections = [];
+        $groups = [];
 
-        foreach ($reference as $entry) {
-            if ($entry == "||") {
-                $skip = false;
-                $intersection = array_intersect_key(...$wrapper);
+        foreach ($reference as $entry)
 
-                if ($intersection)
-                    return $intersection;
+            // logical OR
+            // take current group intersection and
+            // reset matches
+            if ($entry === "||") {
+                if ($groups)
+                    $intersections += array_intersect_key(...$groups);
 
-                // remove last value
-                // the "||" value takes it then
-                array_pop($wrapper);
-                continue;
+                $groups = [];
+            }
 
-            // ignore
-            // actually default behavior
-            // but parsed for easier debugging
-            } elseif ($entry == "&&")
-                continue;
-
-            // fake result
-            elseif ($skip)
-                $entry = [];
-
-            // pattern
-            // inflated semantic version
+            // reference pattern filter
+            // group semantic versions that pass it
             elseif (isset($entry["sign"])) {
-                $matches = [];
+                $group = [];
 
                 foreach ($versions as $inline => $inflated)
                     if (PatternInterpreter::isMatch($inflated, $entry))
-                        $matches[$inline] = $inflated;
+                        $group[$inline] = $inflated;
 
-                $entry = $matches;
+                $groups[] = $group;
 
-            // brackets
-            // nested wrapper
-            } else
-                $entry = self::getFilteredVersions($versions, $entry);
+            // logical grouping ()
+            // take nested expression
+            } elseif ($entry !== "&&")
+                $groups[] = self::getFilteredVersions($versions, $entry);
 
-            // skip all next "&&" entries
-            // empty intersection
-            $skip = !$entry;
-            $wrapper[] = $entry;
-        }
+        if ($groups)
+            $intersections += array_intersect_key(...$groups);
 
-        return ($skip || !$wrapper) ? [] :
-            array_intersect_key(...$wrapper);
+        return $intersections;
     }
 }
