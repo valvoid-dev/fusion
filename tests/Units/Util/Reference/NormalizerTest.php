@@ -27,21 +27,20 @@ use Valvoid\Reflex\Test\Wrapper;
 class NormalizerTest extends Wrapper
 {
     private array $versions = [
-        ["major" => 3, "minor" => 0, "patch" => 0, "release" => "", "build" => ""],
-        ["major" => 2, "minor" => 0, "patch" => 2, "release" => "", "build" => ""],
-        ["major" => 2, "minor" => 0, "patch" => 1, "release" => "", "build" => ""],
-        ["major" => 2, "minor" => 0, "patch" => 0, "release" => "", "build" => ""],
-        ["major" => 1, "minor" => 0, "patch" => 3, "release" => "", "build" => ""],
-        ["major" => 1, "minor" => 0, "patch" => 2, "release" => "", "build" => ""],
-        ["major" => 1, "minor" => 0, "patch" => 1, "release" => "", "build" => ""],
-        ["major" => 1, "minor" => 0, "patch" => 0, "release" => "", "build" => ""],
-        ["major" => 0, "minor" => 2, "patch" => 0, "release" => "", "build" => "1"],
-        ["major" => 0, "minor" => 2, "patch" => 0, "release" => "b", "build" => ""],
-        ["major" => 0, "minor" => 1, "patch" => 0, "release" => "", "build" => ""]
+        "3.0.0" => ["major" => 3, "minor" => 0, "patch" => 0, "release" => "", "build" => ""],
+        "2.0.2" => ["major" => 2, "minor" => 0, "patch" => 2, "release" => "", "build" => ""],
+        "2.0.1" => ["major" => 2, "minor" => 0, "patch" => 1, "release" => "", "build" => ""],
+        "2.0.0" => ["major" => 2, "minor" => 0, "patch" => 0, "release" => "", "build" => ""],
+        "1.0.3" => ["major" => 1, "minor" => 0, "patch" => 3, "release" => "", "build" => ""],
+        "1.0.2" => ["major" => 1, "minor" => 0, "patch" => 2, "release" => "", "build" => ""],
+        "1.0.1" => ["major" => 1, "minor" => 0, "patch" => 1, "release" => "", "build" => ""],
+        "1.0.0" => ["major" => 1, "minor" => 0, "patch" => 0, "release" => "", "build" => ""],
+        "0.2.0+1" => ["major" => 0, "minor" => 2, "patch" => 0, "release" => "", "build" => "1"],
+        "0.2.0-b" => ["major" => 0, "minor" => 2, "patch" => 0, "release" => "b", "build" => ""],
+        "0.1.0" => ["major" => 0, "minor" => 1, "patch" => 0, "release" => "", "build" => ""]
     ];
 
-
-    public function testBracketReference(): void
+    public function testParenthesesReference(): void
     {
         $versions = Normalizer::getFilteredVersions(
             $this->versions, [[
@@ -52,8 +51,7 @@ class NormalizerTest extends Wrapper
                 "release" => "",
                 "sign" => ""
 
-            // OR brackets
-            // after no match
+            // OR
             ], "||", [[
                 "major" => 2,
                 "minor" => 0,
@@ -65,31 +63,25 @@ class NormalizerTest extends Wrapper
                 // greater than or equal
                 "sign" => ">="
 
-            // unreachable
+            // OR
             ], "||", [
                 "major" => 0,
                 "minor" => 1,
                 "patch" => 0,
                 "build" => "",
                 "release" => "",
+
+                // absolute
                 "sign" => "=="
             ]]]
         );
 
-        $this->validate(array_values($versions))
-            ->as([[
-                "major" => 3,
-                "minor" => 0,
-                "patch" => 0,
-                "release" => "",
-                "build" => ""
-            ], [
-                "major" => 2,
-                "minor" => 0,
-                "patch" => 2,
-                "release" => "",
-                "build" => ""
-            ]]);
+        $this->validate($versions)
+            ->as([
+                "3.0.0" => $this->versions["3.0.0"],
+                "2.0.2" => $this->versions["2.0.2"],
+                "0.1.0" => $this->versions["0.1.0"]
+            ]);
     }
 
     public function testOrReference(): void
@@ -97,14 +89,13 @@ class NormalizerTest extends Wrapper
         $versions = Normalizer::getFilteredVersions(
             $this->versions, [[
                 "major" => 0,
-                "minor" => 3,
+                "minor" => 1,
                 "patch" => 0,
                 "build" => "",
                 "release" => "",
 
                 // no sign
-                // default range (>=0.0.0 && <1.0.0)
-                // all bigger non-breaking changes
+                // default range (>=0.1.0 && <1.1.0)
                 "sign" => ""
 
             // OR
@@ -120,14 +111,12 @@ class NormalizerTest extends Wrapper
             ]]
         );
 
-        $this->validate(array_values($versions))
-            ->as([[
-                "major" => 3,
-                "minor" => 0,
-                "patch" => 0,
-                "release" => "",
-                "build" => ""
-            ]]);
+        $this->validate($versions)
+            ->as([
+                "0.2.0+1" => $this->versions["0.2.0+1"],
+                "0.1.0" => $this->versions["0.1.0"],
+                "3.0.0" => $this->versions["3.0.0"]
+            ]);
     }
 
     public function testAndReference(): void
@@ -161,14 +150,10 @@ class NormalizerTest extends Wrapper
             ]]
         );
 
-        $this->validate(array_values($versions))
-            ->as([[
-                "major" => 0,
-                "minor" => 2,
-                "patch" => 0,
-                "release" => "",
-                "build" => "1"
-            ]]);
+        $this->validate($versions)
+            ->as([
+                "0.2.0+1" => $this->versions["0.2.0+1"]
+            ]);
     }
 
     public function testReleaseReference(): void
@@ -191,26 +176,12 @@ class NormalizerTest extends Wrapper
             ]]
         );
 
-        $this->validate(array_values($versions))
-            ->as([[
-                "major" => 0,
-                "minor" => 2,
-                "patch" => 0,
-                "release" => "",
-                "build" => "1"
-            ], [
-                "major" => 0,
-                "minor" => 2,
-                "patch" => 0,
-                "release" => "b",
-                "build" => ""
-            ], [
-                "major" => 0,
-                "minor" => 1,
-                "patch" => 0,
-                "release" => "",
-                "build" => ""
-            ]]);
+        $this->validate($versions)
+            ->as([
+                "0.2.0+1" => $this->versions["0.2.0+1"],
+                "0.2.0-b" => $this->versions["0.2.0-b"],
+                "0.1.0" => $this->versions["0.1.0"]
+            ]);
     }
 
     public function testDefaultRangeReference(): void
@@ -233,20 +204,11 @@ class NormalizerTest extends Wrapper
             ]]
         );
 
-        $this->validate(array_values($versions))
-            ->as([[
-                "major" => 0,
-                "minor" => 2,
-                "patch" => 0,
-                "release" => "",
-                "build" => "1"
-            ], [
-                "major" => 0,
-                "minor" => 1,
-                "patch" => 0,
-                "release" => "",
-                "build" => ""
-            ]]);
+        $this->validate($versions)
+            ->as([
+                "0.2.0+1" => $this->versions["0.2.0+1"],
+                "0.1.0" => $this->versions["0.1.0"]
+            ]);
     }
 
     public function testAbsoluteReference(): void
@@ -264,13 +226,150 @@ class NormalizerTest extends Wrapper
             ]]
         );
 
-        $this->validate(array_values($versions))
-            ->as([[
-                "major" => 1,
+        $this->validate($versions)
+            ->as([
+                "1.0.0" => $this->versions["1.0.0"]
+            ]);
+    }
+
+    public function testEmptyAndReference(): void
+    {
+        $versions = Normalizer::getFilteredVersions(
+            $this->versions, [[
+                "major" => 3,
                 "minor" => 0,
                 "patch" => 0,
+                "build" => "",
                 "release" => "",
-                "build" => ""
-            ]]);
+
+                // absolute
+                "sign" => "=="
+
+            // AND
+            ], "&&", [
+                "major" => 2,
+                "minor" => 0,
+                "patch" => 2,
+                "build" => "",
+                "release" => "",
+
+                // absolute
+                "sign" => "=="
+            ]]
+        );
+
+        $this->validate($versions)
+            ->as([]);
+    }
+
+    public function testExclusionReference(): void
+    {
+        $versions = Normalizer::getFilteredVersions(
+            $this->versions, [[
+                "major" => 2,
+                "minor" => 0,
+                "patch" => 2,
+                "release" => "",
+                "build" => "",
+
+                // absolute exclusion
+                "sign" => "!="
+            ]]
+        );
+
+        $this->validate($versions)
+            ->as([
+                "3.0.0" => $this->versions["3.0.0"],
+                "2.0.1" => $this->versions["2.0.1"],
+                "2.0.0" => $this->versions["2.0.0"],
+                "1.0.3" => $this->versions["1.0.3"],
+                "1.0.2" => $this->versions["1.0.2"],
+                "1.0.1" => $this->versions["1.0.1"],
+                "1.0.0" => $this->versions["1.0.0"],
+                "0.2.0+1" => $this->versions["0.2.0+1"],
+                "0.2.0-b" => $this->versions["0.2.0-b"],
+                "0.1.0" => $this->versions["0.1.0"],
+            ]);
+    }
+
+    public function testNestedAndReference(): void
+    {
+        $versions = Normalizer::getFilteredVersions(
+            $this->versions, [[[ // group
+                "major" => 2,
+                "minor" => 0,
+                "patch" => 0,
+                "build" => "",
+                "release" => "",
+
+                // greater than or equal
+                "sign" => ">="
+
+            // AND
+            ], "&&", [
+                "major" => 3,
+                "minor" => 0,
+                "patch" => 0,
+                "build" => "",
+                "release" => "",
+
+                // smaller than
+                "sign" => "<"
+
+            // OR
+            ], "||", [
+                "major" => 0,
+                "minor" => 1,
+                "patch" => 0,
+                "build" => "",
+                "release" => "",
+
+                // absolute
+                "sign" => "=="
+            ]]]
+        );
+
+        $this->validate($versions)
+            ->as([
+                "2.0.2" => $this->versions["2.0.2"],
+                "2.0.1" => $this->versions["2.0.1"],
+                "2.0.0" => $this->versions["2.0.0"],
+                "0.1.0" => $this->versions["0.1.0"]
+            ]);
+    }
+
+    public function testOverlappingOrReference(): void
+    {
+        $versions = Normalizer::getFilteredVersions(
+            $this->versions, [[
+                "major" => 2,
+                "minor" => 0,
+                "patch" => 0,
+                "build" => "",
+                "release" => "",
+
+                // greater than or equal
+                "sign" => ">="
+
+            // OR
+            ], "||", [
+                "major" => 3,
+                "minor" => 0,
+                "patch" => 0,
+                "build" => "",
+                "release" => "",
+
+                // greater than or equal
+                "sign" => ">="
+            ]]
+        );
+
+        $this->validate($versions)
+            ->as([
+                "3.0.0" => $this->versions["3.0.0"],
+                "2.0.2" => $this->versions["2.0.2"],
+                "2.0.1" => $this->versions["2.0.1"],
+                "2.0.0" => $this->versions["2.0.0"],
+            ]);
     }
 }
