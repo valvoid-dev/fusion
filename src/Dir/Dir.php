@@ -419,9 +419,23 @@ class Dir
      */
     public function copy(string $from, string $to): void
     {
+        $permissions = $this->file->permissions($from);
+
+        if ($permissions === false)
+            throw new Error(
+                "Can't get file permissions from '$from'"
+            );
+
+        $permissions &= 0777;
+
         if (!$this->file->copy($from, $to))
             throw new Error(
                 "Can't copy the file '$from' to '$to'."
+            );
+
+        if (!$this->file->chmod($to, $permissions))
+            throw new Error(
+                "Can't chmod the file '$to' to '$permissions'"
             );
     }
 

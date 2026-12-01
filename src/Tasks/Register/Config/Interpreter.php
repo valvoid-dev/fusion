@@ -62,10 +62,12 @@ class Interpreter implements ConfigInterpreter
             foreach ($entry as $key => $value)
                 match ($key) {
                     "task" =>  $this->interpretTask($breadcrumb, $value),
+                    "scope" =>  $this->interpretScope($breadcrumb, $value),
+
                     default => $this->bus->broadcast(
                         $this->box->get(ConfigEvent::class,
-                            message: "The unknown \"$key\" index must be " .
-                            "\"task\" string.",
+                            message: "The unknown '$key' index must be " .
+                            "'task' or 'scope' string.",
                             level: Level::ERROR,
                             breadcrumb: [...$breadcrumb, $key]
                         ))
@@ -115,6 +117,27 @@ class Interpreter implements ConfigInterpreter
                     "index must be the \"" . Register::class . "\" string.",
                     level: Level::ERROR,
                     breadcrumb: [...$breadcrumb, "task"]
+                ));
+    }
+
+    /**
+     * Interprets the scope.
+     *
+     * @param mixed $entry Scope entry.
+     */
+    private function interpretScope(array $breadcrumb, mixed $entry): void
+    {
+        // overlay reset value
+        if ($entry === null)
+            return;
+
+        if ($entry !== "user" && $entry !== "system")
+            $this->bus->broadcast(
+                $this->box->get(ConfigEvent::class,
+                    message: "The value of the \"scope\" " .
+                    "index must be 'user' or 'system' string.",
+                    level: Level::ERROR,
+                    breadcrumb: [...$breadcrumb, "scope"]
                 ));
     }
 }

@@ -21,6 +21,7 @@
 
 namespace Valvoid\Fusion\Metadata\Normalizer;
 
+use Exception;
 use Valvoid\Box\Box;
 use Valvoid\Fusion\Bus\Bus;
 use Valvoid\Fusion\Bus\Events\Metadata as MetadataEvent;
@@ -43,6 +44,9 @@ class Structure
     /** @var string[] Extension category. */
     private array $extendable = [];
 
+    /** @var string[] Executable CLI files */
+    private array $executable = [];
+
     /** @var string[] Mutable category. */
     private array $mutable = [];
 
@@ -62,9 +66,11 @@ class Structure
      * Normalizes structure.
      *
      * @param array $meta Meta.
+     * @throws Exception
      */
     public function normalize(array &$meta): void
     {
+        $meta = $this->removeResetEntries($meta);
         $this->extractStructure($meta["structure"], "", "");
 
         // replace
@@ -73,7 +79,8 @@ class Structure
             "sources" => [],
             "extendables" => [],
             "mappings" => [],
-            "mutables" => []
+            "mutables" => [],
+            "executables" => []
         ];
 
         if ($this->stateful)
@@ -102,6 +109,28 @@ class Structure
                     $this->mutable,
                     $meta["structure"]["mutables"]
                 );
+
+        if ($this->executable)
+            $meta["structure"]["executables"] = $this->executable;
+    }
+
+    /**
+     * Removes reset meta entries.
+     *
+     * @param array $meta Meta.
+     * @return array Cleared meta.
+     */
+    private function removeResetEntries(array $meta): array
+    {
+        foreach ($meta as $key => $value) {
+            if (is_array($value))
+                $meta[$key] = $this->removeResetEntries($value);
+
+            if ($meta[$key] === null)
+                unset($meta[$key]);
+        }
+
+        return $meta;
     }
 
     /**
@@ -155,6 +184,12 @@ class Structure
             // extendable dir
             elseif (($value == "extendable" || $value == "extension") && !$source)
                 $this->extendable[] = ($key[0] ?? null) === '/' ?
+                    $path . $key :
+                    $path;
+
+            // executable CLI file
+            elseif (($value == "executable") && !$source)
+                $this->executable[] = ($key[0] ?? null) === '/' ?
                     $path . $key :
                     $path;
 

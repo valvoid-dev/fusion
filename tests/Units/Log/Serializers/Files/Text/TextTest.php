@@ -51,7 +51,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -88,7 +88,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -150,7 +150,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -200,7 +200,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -250,7 +250,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -297,7 +297,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -344,7 +344,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -399,7 +399,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -449,7 +449,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -494,7 +494,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -535,7 +535,7 @@ class TextTest extends Wrapper
             ->return(true);
 
         $file->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 

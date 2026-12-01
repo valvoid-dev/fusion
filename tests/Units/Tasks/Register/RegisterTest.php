@@ -30,13 +30,15 @@ use Valvoid\Fusion\Metadata\Internal\Category as InternalCategory;
 use Valvoid\Fusion\Metadata\External\Category as ExternalCategory;
 use Valvoid\Fusion\Metadata\Internal\Internal;
 use Valvoid\Fusion\Tasks\Group;
+use Valvoid\Fusion\Tasks\Register\Code\Code;
+use Valvoid\Fusion\Tasks\Register\Executable;
 use Valvoid\Fusion\Tasks\Register\Register;
 use Valvoid\Fusion\Wrappers\File;
 use Valvoid\Reflex\Test\Wrapper;
 
 class RegisterTest extends Wrapper
 {
-    public function testRefreshAutoloader(): void
+    public function testNestedExecutableRoot(): void
     {
         $box = $this->createMock(Box::class);
         $group = $this->createMock(Group::class);
@@ -45,28 +47,139 @@ class RegisterTest extends Wrapper
         $file = $this->createMock(File::class);
         $internal = $this->createMock(Internal::class);
         $content = $this->createMock(Content::class);
+        $executable = $this->createMock(Executable::class);
+        $code = $this->createMock(Code::class);
         $task = new Register(
             box: $box,
             group: $group,
             directory: $directory,
             log: $log,
             file: $file,
-            config: []
+            config: ["scope" => "#scope"]
         );
 
         $group->fake("hasDownloadable")
             ->return(false)
-            ->fake("getInternalRootMetadata")
+            ->fake("getRootMetadata")
+            ->return($internal)
+            ->fake("getInternalMetas")
+            ->return([
+                "i0" => $internal,
+                "i1" => $internal,
+            ]);
+
+        $internal->fake("getExecutablePaths")
+            ->return(["/#e0"]) // init executable
+            ->repeat(1) // loop call
+            ->return(["/#e1", "/#e1.1"])
+            ->fake("getCategory")
+            ->return(InternalCategory::RECYCLABLE)
+            ->repeat(1)
+            ->fake("getContent")
+            ->return(["###"])
+            ->repeat(1)
+            ->fake("getSource")
+            ->return("/#s0")
+            ->return("/#s1")
+            ->fake("getStatefulPath")
+            ->return("/#c0")
+            ->return("/#c1")
+            ->return("/#c0") // autoloader
+            ->fake("getDir")
+            ->return("") // root
+            ->return("/#deps/i1");
+
+        $log->fake("info")
+            ->return(null)
+            ->repeat(2);
+
+        $box->fake("get")
+            ->return($executable)
+            ->expect(class: Executable::class,
+                arguments: [
+                    "scope" => "#scope",
+                    "file" => $file,
+                    "directory" => $directory,
+                    "root" => "/#root/#e0", // subpath
+                    "depth" => 2])
+            ->return($code)
+            ->expect(class: Code::class,
+                arguments: [
+                    "file" => $file,
+                    "directory" => $directory])
+
+            ->return($content)
+            ->expect(class: Content::class,
+                arguments: ["content" => ["###"]])
+            ->repeat(1);
+
+        $code->fake("collectInflatedCode")
+            ->expect(state: "/#s0/#c0", path: "") // root = ""
+            ->expect(state: "/#s1/#c1", path: "/#deps/i1") // deps
+            ->fake("writeAutoloader")
+            ->expect(dir: "#stateful", path: "/#c0")
+            ->fake("writePrefixes")
+            ->expect();
+
+        $executable->fake("register")
+            ->expect(id: "i1", dir: "/#deps/i1", path: "/#e1")
+            ->expect(id: "i1", dir: "/#deps/i1", path: "/#e1.1");
+
+        $directory->fake("getRootDir")
+            ->return("/#root")
+            ->fake("getStatefulDir")
+            ->return("#stateful");
+
+        // collect executables in subpath
+        $file->fake("is")
+            ->expect(file: "/#root/#e0")
+            ->return(false)
+            ->expect(file: "/#s0/#e0")
+            ->expect(file: "/#s1/#e1")
+            ->return(true)
+            ->expect(file: "/#s1/#e1.1");
+
+        $task->execute();
+    }
+
+    public function testRegisterCurrentState(): void
+    {
+        $box = $this->createMock(Box::class);
+        $group = $this->createMock(Group::class);
+        $directory = $this->createMock(Dir::class);
+        $log = $this->createMock(Log::class);
+        $file = $this->createMock(File::class);
+        $internal = $this->createMock(Internal::class);
+        $content = $this->createMock(Content::class);
+        $executable = $this->createMock(Executable::class);
+        $code = $this->createMock(Code::class);
+        $task = new Register(
+            box: $box,
+            group: $group,
+            directory: $directory,
+            log: $log,
+            file: $file,
+            config: ["scope" => "#scope"]
+        );
+
+        $group->fake("hasDownloadable")
+            ->return(false)
+            ->fake("getRootMetadata")
             ->return($internal)
             ->fake("getInternalMetas")
             ->return([
                 "i0" => $internal,
                 "i1" => $internal,
                 "i2" => $internal,
-                "i3" => $internal
+                "i3" => $internal // obsolete
             ]);
 
-        $internal->fake("getCategory")
+        $internal->fake("getExecutablePaths")
+            ->return(["/#e0"]) // init executable
+            ->repeat(1) // loop call
+            ->return(["/#e1", "/#e1.1"])
+            ->return(["/#e2"])
+            ->fake("getCategory")
             ->return(InternalCategory::RECYCLABLE)
             ->repeat(2)
             ->return(InternalCategory::OBSOLETE)
@@ -74,83 +187,76 @@ class RegisterTest extends Wrapper
             ->return(["###"])
             ->repeat(2)
             ->fake("getSource")
-            ->return("/s0")
-            ->return("/s1")
-            ->return("/s2")
+            ->return("/#s0")
+            ->return("/#s1")
+            ->return("/#s2")
             ->fake("getStatefulPath")
-            ->return("/c0")
-            ->return("/c1")
-            ->return("/c2")
-            ->return("/c0") // root call
+            ->return("/#c0")
+            ->return("/#c1")
+            ->return("/#c2")
+            ->return("/#c0") // autoloader
             ->fake("getDir")
-            ->return("")
-            ->return("/deps/i1")
-            ->return("/deps/i2");
+            ->return("") // root
+            ->return("/#deps/i1")
+            ->return("/#deps/i2");
 
         $log->fake("info")
             ->return(null)
             ->repeat(3);
 
         $box->fake("get")
+            ->return($executable)
+            ->expect(class: Executable::class,
+                arguments: [
+                    "scope" => "#scope",
+                    "file" => $file,
+                    "directory" => $directory,
+                    "root" => "/#root",
+                    "depth" => 1])
+            ->return($code)
+            ->expect(class: Code::class,
+                arguments: [
+                    "file" => $file,
+                    "directory" => $directory])
+
             ->return($content)
-            ->expect(class: Content::class, arguments: ["content" => ["###"]])
+            ->expect(class: Content::class,
+                arguments: ["content" => ["###"]])
             ->repeat(2);
 
-        $directory->fake("getStatefulDir")
-            ->return("#")
-            ->fake("createDir")
-            ->expect(dir: "#");
+        $code->fake("collectInflatedCode")
+            ->expect(state: "/#s0/#c0", path: "") // root = ""
+            ->expect(state: "/#s1/#c1", path: "/#deps/i1") // deps
+            ->expect(state: "/#s2/#c2", path: "/#deps/i2")
+            ->fake("writeAutoloader")
+            ->expect(dir: "#stateful", path: "/#c0")
+            ->fake("writePrefixes")
+            ->expect();
 
-        $prefixes = "<?php\nreturn [" .
-            "\n\t'I2' => '/deps/i2/d2/f4'," .
-            "\n\t'I1' => '/deps/i1/d1/f2'," .
-            "\n\t'I0' => '/d0/f0',\n];";
+        $executable->fake("register")
+            ->expect(id: "i0", dir: "", path: "/#e0")
+            ->expect(id: "i1", dir: "/#deps/i1", path: "/#e1")
+            ->expect(id: "i1", dir: "/#deps/i1", path: "/#e1.1")
+            ->expect(id: "i2", dir: "/#deps/i2", path: "/#e2");
 
-        $file->fake("exists")
-            ->expect(file: "/s0/c0/lazy.php")
+        $directory->fake("getRootDir")
+            ->return("/#root")
+            ->fake("getStatefulDir")
+            ->return("#stateful");
+
+        // no executable path only real files
+        $file->fake("is")
+            ->expect(file: "/#root/#e0")
             ->return(true)
-            ->expect(file: "/s0/c0/asap.php")
-            ->expect(file: "/s1/c1/lazy.php")
-            ->expect(file: "/s1/c1/asap.php")
-            ->expect(file: "/s2/c2/lazy.php")
-            ->expect(file: "/s2/c2/asap.php")
-            ->fake("require")
-            ->expect(file: "/s0/c0/lazy.php")
-            ->return(["I0" => "/d0/f0.php"])
-            ->expect(file: "/s0/c0/asap.php")
-            ->return(["/f1.php"])
-            ->expect(file: "/s1/c1/lazy.php")
-            ->return(["I1" => "/d1/f2.php"])
-            ->expect(file: "/s1/c1/asap.php")
-            ->return(["/f3.php"])
-            ->expect(file: "/s2/c2/lazy.php")
-            ->return(["I2" => "/d2/f4.php"])
-            ->expect(file: "/s2/c2/asap.php")
-            ->return(["/f5.php"])
-            ->fake("get")
-            ->expect(file: dirname(__DIR__, 4) .
-                "/src/Tasks/Register/Autoloader.php")
-            ->return("\$asap = [];\$prefixes = []")
-            ->fake("put")
-            ->return(1)
-            ->expect(file: "#/Autoloader.php",
-                data: "\$asap = [" .
-                "\n\t\t'/f1.php'," .
-                "\n\t\t'/deps/i1/f3.php'," .
-                "\n\t\t'/deps/i2/f5.php'," .
-                "\n\t];\$prefixes = [" .
-                "\n\t\t'I2' => '/deps/i2/d2/f4'," .
-                "\n\t\t'I1' => '/deps/i1/d1/f2'," .
-                "\n\t\t'I0' => '/d0/f0'," .
-                "\n\t]")
-            ->expect(file: "/s0/c0/prefixes.php", data: $prefixes)
-            ->expect(file: "/s1/c1/prefixes.php", data: $prefixes)
-            ->expect(file: "/s2/c2/prefixes.php", data: $prefixes);
+            ->expect(file: "/#s0/#e0")
+            ->expect(file: "/#s1/#e1")
+            ->expect(file: "/#s1/#e1.1")
+            ->expect(file: "/#s2/#e2");
 
         $task->execute();
     }
 
-    public function testNewStateAutoloader(): void
+    public function testRegisterNewState(): void
     {
         $box = $this->createMock(Box::class);
         $group = $this->createMock(Group::class);
@@ -160,21 +266,26 @@ class RegisterTest extends Wrapper
         $internal = $this->createMock(Internal::class);
         $external = $this->createMock(External::class);
         $content = $this->createMock(Content::class);
+        $executable = $this->createMock(Executable::class);
+        $code = $this->createMock(Code::class);
         $task = new Register(
             box: $box,
             group: $group,
             directory: $directory,
             log: $log,
             file: $file,
-            config: []
+            config: ["scope" => "#scope"]
         );
 
         $group->fake("hasDownloadable")
             ->return(true)
-            ->fake("getExternalRootMetadata")
+            ->fake("getRootMetadata")
             ->return($external)
             ->fake("getInternalMetas")
-            ->return(["i0" => $internal])
+            ->return([
+                "i0" => $internal,
+                "i3" => $internal
+            ])
             ->fake("getExternalMetas")
             ->return([
                 "i0" => $external,
@@ -183,10 +294,25 @@ class RegisterTest extends Wrapper
             ]);
 
         $internal->fake("getCategory")
-            ->return(InternalCategory::OBSOLETE);
+            ->return(InternalCategory::OBSOLETE)
+            ->return(InternalCategory::RECYCLABLE)
+            ->fake("getDir")
+            ->return("/#deps/i3")
+            ->fake("getContent")
+            ->return(["###"])
+            ->fake("getStatefulPath")
+            ->return("/#c3")
+            ->fake("getExecutablePaths")
+            ->return(["/#e3"]);
 
-        $external->fake("getId")
-            ->return("i0")
+        $external->fake("getExecutablePaths")
+            ->return(["/#e0"]) // init executable
+            ->repeat(1) // loop call
+            ->return(["/#e1", "/#e1.1"])
+            ->return(["/#e2"])
+            ->fake("getId")
+            ->return("i0") // box init executable
+            ->repeat(1) // autoloader
             ->fake("getCategory")
             ->return(ExternalCategory::DOWNLOADABLE)
             ->repeat(2)
@@ -194,74 +320,69 @@ class RegisterTest extends Wrapper
             ->return(["###"])
             ->repeat(2)
             ->fake("getStatefulPath")
-            ->return("/c0")
-            ->return("/c1")
-            ->return("/c2")
-            ->return("/c0") // root call
+            ->return("/#c0")
+            ->return("/#c1")
+            ->return("/#c2")
+            ->return("/#c0") // root call
             ->fake("getDir")
             ->return("")
-            ->return("/deps/i1")
-            ->return("/deps/i2");
+            ->return("/#deps/i1")
+            ->return("/#deps/i2");
 
         $log->fake("info")
             ->return(null)
-            ->repeat(3);
+            ->repeat(4);
 
         $box->fake("get")
+            ->return($executable)
+            ->expect(class: Executable::class,
+                arguments: [
+                    "scope" => "#scope",
+                    "file" => $file,
+                    "directory" => $directory,
+                    "root" => "/#root/i0", // temp state root
+                    "depth" => 1])
+            ->return($code)
+            ->expect(class: Code::class,
+                arguments: [
+                    "file" => $file,
+                    "directory" => $directory])
+
             ->return($content)
             ->expect(class: Content::class, arguments: ["content" => ["###"]])
-            ->repeat(2);
+            ->repeat(3);
 
         $directory->fake("getPackagesDir")
-            ->return("#p")
-            ->fake("createDir")
-            ->expect(dir: "#p/i0/c0");
+            ->return("/#root");
 
-        $prefixes = "<?php\nreturn [" .
-            "\n\t'I2' => '/deps/i2/d2/f4'," .
-            "\n\t'I1' => '/deps/i1/d1/f2'," .
-            "\n\t'I0' => '/d0/f0',\n];";
+        $code->fake("collectInflatedCode")
+            ->expect(state: "/#root/i0/#c0", path: "") // root = ""
+            ->expect(state: "/#root/i1/#c1", path: "/#deps/i1") // deps
+            ->expect(state: "/#root/i2/#c2", path: "/#deps/i2")
 
-        $file->fake("exists")
-            ->expect(file: "#p/i0/c0/lazy.php")
+            // complete new state is in cache dir -> so recycle
+            ->expect(state: "/#root/i3/#c3", path: "/#deps/i3")
+            ->fake("writeAutoloader")
+            ->expect(dir: "/#root/i0/#c0", path: "/#c0")
+            ->fake("writePrefixes")
+            ->expect();
+
+        $executable->fake("register")
+            ->expect(id: "i0", dir: "", path: "/#e0")
+            ->expect(id: "i1", dir: "/#deps/i1", path: "/#e1")
+            ->expect(id: "i1", dir: "/#deps/i1", path: "/#e1.1")
+            ->expect(id: "i2", dir: "/#deps/i2", path: "/#e2")
+            ->expect(id: "i3", dir: "/#deps/i3", path: "/#e3");
+
+        // no executable path only real files
+        $file->fake("is")
+            ->expect(file: "/#root/i0/#e0") // box init
             ->return(true)
-            ->expect(file: "#p/i0/c0/asap.php")
-            ->expect(file: "#p/i1/c1/lazy.php")
-            ->expect(file: "#p/i1/c1/asap.php")
-            ->expect(file: "#p/i2/c2/lazy.php")
-            ->expect(file: "#p/i2/c2/asap.php")
-            ->fake("require")
-            ->expect(file: "#p/i0/c0/lazy.php")
-            ->return(["I0" => "/d0/f0.php"])
-            ->expect(file: "#p/i0/c0/asap.php")
-            ->return(["/f1.php"])
-            ->expect(file: "#p/i1/c1/lazy.php")
-            ->return(["I1" => "/d1/f2.php"])
-            ->expect(file: "#p/i1/c1/asap.php")
-            ->return(["/f3.php"])
-            ->expect(file: "#p/i2/c2/lazy.php")
-            ->return(["I2" => "/d2/f4.php"])
-            ->expect(file: "#p/i2/c2/asap.php")
-            ->return(["/f5.php"])
-            ->fake("get")
-            ->expect(file: dirname(__DIR__, 4) .
-                "/src/Tasks/Register/Autoloader.php")
-            ->return("\$asap = [];\$prefixes = []")
-            ->fake("put")
-            ->return(1)
-            ->expect(file: "#p/i0/c0/Autoloader.php",
-                data: "\$asap = [" .
-                "\n\t\t'/f1.php'," .
-                "\n\t\t'/deps/i1/f3.php'," .
-                "\n\t\t'/deps/i2/f5.php'," .
-                "\n\t];\$prefixes = [" .
-                "\n\t\t'I2' => '/deps/i2/d2/f4'," .
-                "\n\t\t'I1' => '/deps/i1/d1/f2'," .
-                "\n\t\t'I0' => '/d0/f0'," .
-                "\n\t]")
-            ->expect(file: "#p/i0/c0/prefixes.php", data: $prefixes)
-            ->expect(file: "#p/i1/c1/prefixes.php", data: $prefixes)
-            ->expect(file: "#p/i2/c2/prefixes.php", data: $prefixes);
+            ->expect(file: "/#root/i0/#e0") //loop
+            ->expect(file: "/#root/i1/#e1")
+            ->expect(file: "/#root/i1/#e1.1")
+            ->expect(file: "/#root/i2/#e2")
+            ->expect(file: "/#root/i3/#e3");
 
         $task->execute();
     }

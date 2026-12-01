@@ -43,7 +43,11 @@ class NormalizerTest extends Wrapper
             "structure" => [
                 "/state" => "stateful"
             ],
-            "environment" => []
+            "environment" => [
+                "php" => [
+                    "version" => "#"
+                ]
+            ]
         ];
 
         $box->fake("get")

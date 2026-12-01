@@ -366,7 +366,9 @@ class Config
             // reverse
             // take first match
             foreach (array_reverse($backtrace) as $entry)
-                if (isset($entry["class"]) && $entry["class"] == Fusion::class) {
+                if (isset($entry["class"]) &&
+                    $entry["class"] == Fusion::class &&
+                    isset($entry["file"])) {
                     $this->layer = $entry["file"];
                     break;
                 }

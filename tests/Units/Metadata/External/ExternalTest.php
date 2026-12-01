@@ -51,6 +51,7 @@ class ExternalTest extends Wrapper
             "extendables" => ["extendables"],
             "sources" => ["sources"],
             "mutables" => ["mutables"],
+            "executables" => ["executable"]
         ],
         "lifecycle" => [
             "copy" => "/copy.php",

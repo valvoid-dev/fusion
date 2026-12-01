@@ -55,7 +55,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return("{}")
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -103,7 +103,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -178,7 +178,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -238,7 +238,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -298,7 +298,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -356,7 +356,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -415,7 +415,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -483,7 +483,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -543,7 +543,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -600,7 +600,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
             ->return(false)
             ->fake("put")
-            ->hook(function ($file, $data) {
+            ->hook(function ($file, $data, $flags, $context) {
                 $this->validate($file)
                     ->as("#0/#1");
 
@@ -653,7 +653,7 @@ class JSONTest extends Wrapper
             ->expect(file: "#0/#1")
                 ->return(false)
                 ->fake("put")
-                ->hook(function ($file, $data) {
+                ->hook(function ($file, $data, $flags, $context) {
                     $this->validate($file)
                         ->as("#0/#1");
 

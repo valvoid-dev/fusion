@@ -70,6 +70,11 @@ class DirTest extends Wrapper
             ->fake("copy")
             ->expect(from: dirname(__DIR__, 3) .
                 "/src/Dir/placeholder.json", to: "#/fusion.json")
+            ->return(true)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
             ->return(true);
 
         $dir = new Dir(
@@ -197,6 +202,11 @@ class DirTest extends Wrapper
             ->fake("copy")
             ->expect(from: dirname(__DIR__, 3) .
                 "/src/Dir/placeholder.json", to: "#/fusion.json")
+            ->return(true)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
             ->return(true);
 
         $dir = new Dir(
@@ -258,6 +268,11 @@ class DirTest extends Wrapper
         $file->fake("copy")
             ->expect(from: dirname(__DIR__, 3) .
                 "/src/Dir/placeholder.json", to: "#/fusion.json")
+            ->return(true)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
             ->return(true);
 
         $dir = new Dir(
@@ -386,7 +401,12 @@ class DirTest extends Wrapper
                 "/src/Dir/placeholder.json", to: "#/fusion.json")
             ->return(true)
             ->fake("exists")
-            ->return(false);
+            ->return(false)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
+            ->return(true);
 
         $dir = new Dir(
             dir: $dirWrapper,
@@ -424,6 +444,11 @@ class DirTest extends Wrapper
             ->return(true)
             ->fake("unlink")
             ->expect(file: "#1")
+            ->return(true)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
             ->return(true);
 
         $dir = new Dir(
@@ -463,7 +488,12 @@ class DirTest extends Wrapper
             ->return(true)
             ->fake("is")
             ->expect(file: "#1")
-            ->return(false);
+            ->return(false)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
+            ->return(true);
 
         $dir = new Dir(
             dir: $dirWrapper,
@@ -512,6 +542,11 @@ class DirTest extends Wrapper
             ->return(true)
             ->fake("unlink")
             ->expect(file: "#0/#2")
+            ->return(true)
+            ->fake("permissions")
+            ->return(0755)
+            ->fake("chmod")
+            ->expect(file: "#/fusion.json", permissions: 0755)
             ->return(true);
 
         $dir = new Dir(

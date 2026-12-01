@@ -55,6 +55,7 @@ class InternalTest extends Wrapper
             "sources" => ["sources"],
             "states" => ["states"],
             "mutables" => ["mutables"],
+            "executables" => ["executable"]
         ],
         "lifecycle" => [
             "copy" => "/copy.php",

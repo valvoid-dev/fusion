@@ -21,6 +21,7 @@
 
 namespace Valvoid\Fusion\Tasks\Register;
 
+use Exception;
 use Valvoid\Box\Box;
 use Valvoid\Fusion\Dir\Dir as Directory;
 use Valvoid\Fusion\Log\Events\Errors\Error as InternalError;
@@ -28,24 +29,18 @@ use Valvoid\Fusion\Log\Events\Infos\Content;
 use Valvoid\Fusion\Log\Log;
 use Valvoid\Fusion\Metadata\External\Category as ExternalMetaCategory;
 use Valvoid\Fusion\Metadata\Internal\Category as InternalMetaCategory;
+use Valvoid\Fusion\Metadata\Metadata;
 use Valvoid\Fusion\Tasks\Group;
+use Valvoid\Fusion\Tasks\Register\Code\Code;
 use Valvoid\Fusion\Tasks\Task;
 use Valvoid\Fusion\Wrappers\File;
 
 /**
- * Register task to create common autoloader.
+ * Register task to generate the common project autoloader, package
+ * prefixes, and wrappers for executable dependency files.
  */
 class Register extends Task
 {
-    /** @var array Namespace prefixes to path. */
-    private array $prefixes = [];
-
-    /** @var array ASAP script files. */
-    private array $asap = [];
-
-    /** @var array Individual package state dirs. */
-    private array $states = [];
-
     /**
      * Constructs the task.
      *
@@ -67,7 +62,12 @@ class Register extends Task
         parent::__construct($config);
     }
 
-    /** Executes the task. */
+    /**
+     * Executes the task.
+     *
+     * @throws InternalError
+     * @throws Exception
+     */
     public function execute(): void
     {
         // optional
@@ -79,218 +79,175 @@ class Register extends Task
 
     /**
      * Register external new state.
+     *
+     * @throws InternalError
+     * @throws Exception
      */
     private function registerNewState(): void
     {
-        $this->log->info("register loadable, recyclable, and movable packages");
+        $this->log->info(
+            "register loadable, recyclable, and movable packages"
+        );
 
         $packages = $this->directory->getPackagesDir();
+        $rootMetadata = $this->group->getRootMetadata();
+        $executable = $this->getExecutable(
+
+            // register dependency executables to root by default
+            "$packages/" . $rootMetadata->getId(),
+            $rootMetadata->getExecutablePaths());
+
+        $code = $this->box->get(
+            Code::class,
+
+            // recycle objects
+            directory: $this->directory,
+            file: $this->file
+        );
 
         foreach ($this->group->getExternalMetas() as $id => $metadata)
-            if ($metadata->getCategory() == ExternalMetaCategory::DOWNLOADABLE) {
-                $this->log->info(
-                    $this->box->get(Content::class,
-                        content: $metadata->getContent()));
+            if ($metadata->getCategory() === ExternalMetaCategory::DOWNLOADABLE) {
 
                 $state = "$packages/$id" . $metadata->getStatefulPath();
-                $this->states[$id] = $state;
+                $dir = $metadata->getDir();
 
-                $this->collectInflatedCode($state, $metadata->getDir());
+                $this->log($metadata);
+                $code->collectInflatedCode($state, $dir);
+
+                // root package can also be dependency
+                // ignore custom gathering dirs and
+                // register only existing executable files
+                foreach ($metadata->getExecutablePaths() as $path)
+                    if ($this->file->is("$packages/$id$path"))
+                        $executable->register($id, $dir, $path);
             }
 
         foreach ($this->group->getInternalMetas() as $id => $metadata)
-            if ($metadata->getCategory() != InternalMetaCategory::OBSOLETE) {
-                $this->log->info(
-                    $this->box->get(Content::class,
-                        content: $metadata->getContent()));
+            if ($metadata->getCategory() !== InternalMetaCategory::OBSOLETE) {
 
-                $state = "$packages/$id" . $metadata->getStatefulPath();
-                $this->states[$id] = $state;
+                $source = "$packages/$id";
+                $dir = $metadata->getDir();
 
-                $this->collectInflatedCode($state, $metadata->getDir());
+                $this->log($metadata);
+                $code->collectInflatedCode(
+                    $source . $metadata->getStatefulPath(),
+                    $dir
+                );
+
+                foreach ($metadata->getExecutablePaths() as $path)
+                    if ($this->file->is("$source$path"))
+                        $executable->register($id, $dir, $path);
             }
-
-        $rootMetadata = $this->group->getExternalRootMetadata() ??
-            $this->group->getInternalRootMetadata();
 
         $path = $rootMetadata->getStatefulPath();
 
-        $this->writeAutoloader(
+        $code->writeAutoloader(
             "$packages/" . $rootMetadata->getId() . $path,
             $path
         );
 
-        $this->writePrefixes();
+        $code->writePrefixes();
     }
 
     /**
      * Register internal state.
+     *
+     * @throws Exception
      */
     private function registerCurrentState(): void
     {
-        $this->log->info("register internal packages");
+        $this->log->info(
+            "register internal packages"
+        );
+
+        $rootMetadata = $this->group->getRootMetadata();
+        $executable = $this->getExecutable(
+
+            // register dependency executables to root by default
+            $this->directory->getRootDir(),
+            $rootMetadata->getExecutablePaths());
+
+        $code = $this->box->get(
+            Code::class,
+
+            // recycle objects
+            directory: $this->directory,
+            file: $this->file
+        );
 
         foreach ($this->group->getInternalMetas() as $id => $metadata) {
-            if ($metadata->getCategory() == InternalMetaCategory::OBSOLETE)
+            if ($metadata->getCategory() === InternalMetaCategory::OBSOLETE)
                 continue;
 
-            $this->log->info(
-                $this->box->get(Content::class,
-                    content: $metadata->getContent()));
+            $dir = $metadata->getDir();
+            $source = $metadata->getSource();
 
-            $state = $metadata->getSource() . $metadata->getStatefulPath();
-            $this->states[$id] = $state;
+            $this->log($metadata);
+            $code->collectInflatedCode(
+                $source . $metadata->getStatefulPath(),
+                $dir
+            );
 
-            $this->collectInflatedCode($state, $metadata->getDir());
+            foreach ($metadata->getExecutablePaths() as $path)
+                if ($this->file->is($source . $path))
+                    $executable->register($id, $dir, $path);
         }
 
-        $this->writeAutoloader(
+        $code->writeAutoloader(
             $this->directory->getStatefulDir(),
-            $this->group->getInternalRootMetadata()->getStatefulPath()
+            $rootMetadata->getStatefulPath()
         );
 
-        $this->writePrefixes();
+        $code->writePrefixes();
     }
 
     /**
-     * Writes prefix to each package.
-     * @throws InternalError
-     */
-    private function writePrefixes(): void
-    {
-        $content = "";
-
-        // parse to readable code
-        foreach ($this->prefixes as $prefix => $path)
-            $content .= "\n\t'$prefix' => '$path',";
-
-        foreach ($this->states as $dir)
-            if (false === $this->file->put(
-                "$dir/prefixes.php",
-                "<?php\n" .
-                "return [$content\n];"))
-                throw new InternalError(
-                    "Cant write '$dir/prefixes.php'."
-                );
-    }
-
-    /**
-     * Collects injectable autoloader code.
+     * Returns executable logic.
      *
-     * @param string $dir Inflated code.
-     * @param string $path Relative injection path.
+     * @param string $root
+     * @param array $paths
+     * @return Executable
+     * @throws Exception
      */
-    private function collectInflatedCode(string $dir, string $path): void
+    private function getExecutable(string $root, array $paths): Executable
     {
-        $file = "$dir/lazy.php";
+        $depth = 1;
 
-        if ($this->file->exists($file)) {
-            $map = $this->file->require($file);
+        // append optional custom subpath for nested executables
+        // metadata paths do not reflect real structure so
+        // check for real file to get it
+        foreach ($paths as $path)
+            if (!$this->file->is($root . $path)) {
+                $depth += substr_count($path, '/');
+                $root .= $path;
 
-            foreach ($map as $loadable => $file) {
-
-                // leading slash
-                // .php extension
-                $file = substr($file, 1);
-                $file = substr($file, 0, -4);
-                $file = explode('/', $file);
-                $file = array_reverse($file);
-
-                $loadable = explode("\\", $loadable);
-                $loadable = array_reverse($loadable);
-
-                foreach ($loadable as $i => $segment) {
-                    if (!isset($file[$i]) || $segment != $file[$i])
-                        break;
-
-                    unset($loadable[$i]);
-                    unset($file[$i]);
-                }
-
-                $loadable = array_reverse($loadable);
-                $loadable = implode('\\', $loadable);
-                $file = array_reverse($file);
-                $file = implode('/', $file);
-
-                // prevent trailing slash
-                $this->prefixes[$loadable] = ($file != "") ?
-                    "$path/$file" :
-                    $path;
+                break;
             }
-        }
 
-        $file = "$dir/asap.php";
-
-        if ($this->file->exists($file)) {
-            $list = $this->file->require($file);
-
-            foreach ($list as $file)
-                $this->asap[] = $path . $file;
-        }
+        // recycle file object
+        return $this->box->get(
+            Executable::class,
+            scope: $this->config["scope"],
+            file: $this->file,
+            directory: $this->directory,
+            root: $root,
+            depth: $depth
+        );
     }
 
     /**
-     * Writes ASAP and prefixed autoloader to internal or external
-     * state cache directory.
+     * Logs metadata.
      *
-     * @param string $dir Directory.
-     * @param string $path Path.
-     * @throws InternalError
+     * @param Metadata $metadata
+     * @throws Exception
      */
-    private function writeAutoloader(string $dir, string $path): void
+    private function log(Metadata $metadata): void
     {
-        $this->directory->createDir($dir);
-
-        // sort key list
-        // longer prefix first
-        krsort($this->prefixes, SORT_STRING);
-
-        $depth = substr_count($path, '/');
-        $autoloader = $this->file->get(__DIR__ . "/Autoloader.php");
-
-        if ($autoloader === false)
-            throw new InternalError(
-                "Cant read the snapshot file \"" .
-                __DIR__ . "/Autoloader.php\"."
-            );
-
-        $autoloader = str_replace(
-            ", 2)",
-            ", $depth)",
-            $autoloader
+        $this->log->info(
+            $this->box->get(
+                Content::class,
+                content: $metadata->getContent()
+            )
         );
-
-        if ($this->asap) {
-            $content = "";
-
-            foreach ($this->asap as $file)
-                $content .= "\n\t\t'$file',";
-
-            $autoloader = str_replace(
-                "\$asap = []",
-                "\$asap = [$content\n\t]",
-                $autoloader
-            );
-        }
-
-        if ($this->prefixes) {
-            $content = "";
-
-            foreach ($this->prefixes as $loadable => $file)
-                $content .= "\n\t\t'$loadable' => '$file',";
-
-            $autoloader = str_replace(
-                "\$prefixes = []",
-                "\$prefixes = [$content\n\t]",
-                $autoloader
-            );
-        }
-
-        if (!$this->file->put(
-            "$dir/Autoloader.php",
-            $autoloader))
-            throw new InternalError(
-                "Cant write '$dir/Autoloader.php'."
-            );
     }
 }

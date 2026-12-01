@@ -99,7 +99,8 @@ class InterpreterTest extends Wrapper
         );
 
         $interpreter->interpret([], [
-            "task" => Register::class
+            "task" => Register::class,
+            "scope" => "user"
         ]);
     }
 }

@@ -57,7 +57,7 @@ class Autoloader
      */
     public function register(bool $prepend = false): bool
     {
-        return spl_autoload_register($this->loadLazyCode(...),
+        return spl_autoload_register([$this, 'loadLazyCode'],
             prepend: $prepend);
     }
 
@@ -68,7 +68,7 @@ class Autoloader
      */
     public function unregister(): bool
     {
-        return spl_autoload_unregister($this->loadLazyCode(...));
+        return spl_autoload_unregister([$this, 'loadLazyCode']);
     }
 
     /**

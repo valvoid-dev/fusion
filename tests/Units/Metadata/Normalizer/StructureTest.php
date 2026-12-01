@@ -61,6 +61,7 @@ class StructureTest extends Wrapper
                 ],
                 "/p7" => "mutable",
                 "/p8" => "extendable",
+                "/p9" => "executable"
             ]
         ];
 
@@ -97,7 +98,8 @@ class StructureTest extends Wrapper
                     "mappings" => [
                         "/p5/p6" => ":package/id/sub/dir",
                     ],
-                    "mutables" => ["#2"]
+                    "mutables" => ["#2"],
+                    "executables" => ["/p9"]
                 ]
             ]);
     }

@@ -107,6 +107,16 @@ abstract class Metadata
     }
 
     /**
+     * Returns executable paths.
+     *
+     * @return string[] Extendable paths.
+     */
+    public function getExecutablePaths(): array
+    {
+        return $this->content["structure"]["executables"];
+    }
+
+    /**
      * Returns structure mappings category sub meta.
      *
      * @return string[] Structure extension.
