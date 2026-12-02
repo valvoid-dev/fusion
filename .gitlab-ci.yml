@@ -68,7 +68,7 @@ test units:
       - tests/**/*
   parallel:
     matrix:
-      - VERSION: ["8.2", "8.3", "8.4", "8.5"]
+      - VERSION: ["8.2", "8.3", "8.4", "8.5", "8.6"]
   coverage: /^coverage:\s\d{1,3}(?:\.\d{1,2})?\%/
   script:
     - php reflex units
