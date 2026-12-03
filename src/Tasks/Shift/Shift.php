@@ -330,6 +330,11 @@ class Shift extends Task
                     else $this->dir->create($to);
 
                     $this->copyDir($from, $to);
+
+                    $executable = $this->box->get(Executable::class,
+                        paths: $metadata->getExecutablePaths());
+
+                    $executable->shift();
                 }
 
                 // refresh mutables
