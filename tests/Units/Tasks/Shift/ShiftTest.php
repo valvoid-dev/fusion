@@ -33,6 +33,7 @@ use Valvoid\Fusion\Metadata\Internal\Category as InternalCategory;
 use Valvoid\Fusion\Metadata\External\Category as ExternalCategory;
 use Valvoid\Fusion\Metadata\Internal\Internal;
 use Valvoid\Fusion\Tasks\Group;
+use Valvoid\Fusion\Tasks\Shift\Executable;
 use Valvoid\Fusion\Tasks\Shift\Shift;
 use Valvoid\Fusion\Wrappers\File;
 use Valvoid\Fusion\Wrappers\Dir as DirWrapper;
@@ -496,6 +497,7 @@ class ShiftTest extends Wrapper
         $internal = $this->createMock(Internal::class);
         $external = $this->createMock(External::class);
         $content = $this->createStub(Content::class);
+        $executable = $this->createMock(Executable::class);
         $task = new Shift(
             box: $box,
             bus: $bus,
@@ -512,7 +514,13 @@ class ShiftTest extends Wrapper
             ->return(null)
             ->repeat(3);
 
+        $executable->fake("shift")
+            ->return(null);
+
         $box->fake("get")
+            ->expect(class: Executable::class,
+                arguments: ["paths" => ["#executables"]])
+            ->return($executable)
             ->expect(class: Content::class, arguments: ["content" => ["###"]])
             ->return($content)
             ->repeat(2);
@@ -598,7 +606,9 @@ class ShiftTest extends Wrapper
             ->return(["###"])
             ->fake("onDelete") // i2, i3
             ->return(true)
-            ->repeat(1);
+            ->repeat(1)
+            ->fake("getExecutablePaths")
+            ->return(["#executables"]);
 
         $dir->fake("getFilenames")
             ->expect(dir: "/root/c")
@@ -830,6 +840,7 @@ class ShiftTest extends Wrapper
         $external = $this->createMock(External::class);
         $content = $this->createStub(Content::class);
         $root = $this->createStub(Root::class);
+        $executable = $this->createMock(Executable::class);
         $task = new Shift(
             box: $box,
             bus: $bus,
@@ -845,6 +856,9 @@ class ShiftTest extends Wrapper
         $log->fake("info")
             ->return(null)
             ->repeat(2);
+
+        $executable->fake("shift")
+            ->return(null);
 
         $system->fake("getOsFamily")
             ->return("Windows")
@@ -905,6 +919,9 @@ class ShiftTest extends Wrapper
             ]);
 
         $box->fake("get")
+            ->expect(class: Executable::class,
+                arguments: ["paths" => ["#executables"]])
+            ->return($executable)
             ->expect(class: Content::class, arguments: ["content" => ["###"]])
             ->return($content)
             ->expect(class: Root::class,
@@ -933,7 +950,9 @@ class ShiftTest extends Wrapper
             ->fake("onDelete")
             ->return(true)
             ->fake("getContent")
-            ->return(["###"]);
+            ->return(["###"])
+            ->fake("getExecutablePaths")
+            ->return(["#executables"]);
 
         $external->fake("getCategory")
             ->return(ExternalCategory::DOWNLOADABLE)
