@@ -24,6 +24,7 @@ build development package:
     paths:
       - dependencies
       - state
+      - reflex
 
 analyze code:
   stage: test
@@ -90,7 +91,7 @@ test integrations:
 
 build standalone package:
   stage: deploy
-  image: valvoid/fusion:1
+  image: valvoid/fusion:2
   variables:
     GIT_STRATEGY: empty
   rules:
