@@ -26,8 +26,16 @@ return [
         ],
 
         "valvoid.com/valvoid" => [
+
+            // reset recursive build
+            // its already latest dev state
             "fusion" => null,
-            "/dependencies" => "reflex/1.0.0",
-        ]
+            "/dependencies" => "reflex/1.1.0",
+        ],
+
+        // do not create standalone executable
+        // create user-wide dev instead
+        "/fusion" => null,
+        "/fusion_dev" => "executable"
     ]
 ];
