@@ -48,13 +48,13 @@ $build = [
 
 // keep next state inside configured state dir
 // do not replace current
-$preview = $build;
-$preview["shift"] = null;
+$stage = $build;
+$stage["shift"] = null;
 
 return [
     "tasks" => [
         "build" => $build,
-        "preview" => $preview,
+        "stage" => $stage,
         "replicate" => [
             "image" => Image::class,
             "replicate" => Replicate::class,
