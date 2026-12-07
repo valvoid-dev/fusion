@@ -21,7 +21,6 @@
 
 namespace Valvoid\Fusion\Tasks;
 
-use Valvoid\Box\Box;
 use Valvoid\Fusion\Fusion;
 use Valvoid\Fusion\Metadata\External\Category;
 use Valvoid\Fusion\Metadata\External\External as ExternalMetadata;
@@ -200,21 +199,6 @@ class Group
      */
     public function getEventTrace(string $source): array
     {
-        return $this->getPath($source);
-    }
-
-    /**
-     * Returns event path.
-     *
-     * @param string $source Source.
-     * @return array Path.
-     * @deprecated Will be renamed to {@see getEventTrace} in
-     * version 3.0.0. The term "path" is confusing here, as it
-     * is already used in the metadata structure and overlaps
-     * with implication semantics.
-     */
-    public function getPath(string $source): array
-    {
         $sourceTrace = $this->getSourceTrace($this->implication, $source);
         $eventTrace = [];
 
@@ -290,22 +274,6 @@ class Group
      * match is found.
      */
     public function getSourceTrace(array $implication, string $source): array
-    {
-        return $this->getSourcePath($implication, $source);
-    }
-
-    /**
-     * Returns first match path to a source.
-     *
-     * @param array $implication Implication.
-     * @param string $source Source.
-     * @return array Path.
-     * @deprecated Will be renamed to {@see getSourceTrace} in
-     * version 3.0.0. The term "path" is confusing here, as it
-     * is already used in the metadata structure and overlaps
-     * with implication semantics.
-     */
-    public function getSourcePath(array $implication, string $source): array
     {
         $trace = [];
 
