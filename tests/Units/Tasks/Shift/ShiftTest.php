@@ -24,7 +24,6 @@ namespace Valvoid\Fusion\Tests\Units\Tasks\Shift;
 use Valvoid\Box\Box;
 use Valvoid\Fusion\Bus\Bus;
 use Valvoid\Fusion\Bus\Events\Cache;
-use Valvoid\Fusion\Bus\Events\Root;
 use Valvoid\Fusion\Dir\Dir;
 use Valvoid\Fusion\Log\Events\Infos\Content;
 use Valvoid\Fusion\Log\Log;
@@ -37,7 +36,6 @@ use Valvoid\Fusion\Tasks\Shift\Executable;
 use Valvoid\Fusion\Tasks\Shift\Shift;
 use Valvoid\Fusion\Wrappers\File;
 use Valvoid\Fusion\Wrappers\Dir as DirWrapper;
-use Valvoid\Fusion\Wrappers\System;
 use Valvoid\Reflex\Test\Wrapper;
 
 class ShiftTest extends Wrapper
@@ -51,7 +49,6 @@ class ShiftTest extends Wrapper
         $directory = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
         $internal = $this->createMock(Internal::class);
         $task = new Shift(
             box: $box,
@@ -61,7 +58,6 @@ class ShiftTest extends Wrapper
             directory: $directory,
             file: $file,
             dir: $dir,
-            system: $system,
             config: []
         );
 
@@ -107,7 +103,6 @@ class ShiftTest extends Wrapper
         $directory = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
         $internal = $this->createMock(Internal::class);
         $external = $this->createMock(External::class);
         $content = $this->createStub(Content::class);
@@ -119,7 +114,6 @@ class ShiftTest extends Wrapper
             directory: $directory,
             file: $file,
             dir: $dir,
-            system: $system,
             config: []
         );
 
@@ -224,7 +218,6 @@ class ShiftTest extends Wrapper
         $directory = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
         $internal = $this->createMock(Internal::class);
         $external = $this->createMock(External::class);
         $content = $this->createStub(Content::class);
@@ -237,7 +230,6 @@ class ShiftTest extends Wrapper
             directory: $directory,
             file: $file,
             dir: $dir,
-            system: $system,
             config: []
         );
 
@@ -356,7 +348,6 @@ class ShiftTest extends Wrapper
         $directory = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
         $internal = $this->createMock(Internal::class);
         $external = $this->createMock(External::class);
         $content = $this->createStub(Content::class);
@@ -369,7 +360,6 @@ class ShiftTest extends Wrapper
             directory: $directory,
             file: $file,
             dir: $dir,
-            system: $system,
             config: []
         );
 
@@ -493,7 +483,6 @@ class ShiftTest extends Wrapper
         $directory = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
         $internal = $this->createMock(Internal::class);
         $external = $this->createMock(External::class);
         $content = $this->createStub(Content::class);
@@ -506,7 +495,6 @@ class ShiftTest extends Wrapper
             directory: $directory,
             file: $file,
             dir: $dir,
-            system: $system,
             config: []
         );
 
@@ -654,386 +642,6 @@ class ShiftTest extends Wrapper
             ->expect(file: "/tmp/state/c/f4")
             ->return(true)
             ->expect(file: "/tmp/state/di1/d0/f8");
-
-        $task->execute();
-    }
-
-    public function testShiftRecursiveWithExecutedFiles(): void
-    {
-        $box = $this->createMock(Box::class);
-        $bus = $this->createMock(Bus::class);
-        $group = $this->createMock(Group::class);
-        $log = $this->createMock(Log::class);
-        $directory = $this->createMock(Dir::class);
-        $file = $this->createMock(File::class);
-        $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
-        $internal = $this->createMock(Internal::class);
-        $external = $this->createMock(External::class);
-        $content = $this->createStub(Content::class);
-        $root = $this->createStub(Root::class);
-        $task = new Shift(
-            box: $box,
-            bus: $bus,
-            group: $group,
-            log: $log,
-            directory: $directory,
-            file: $file,
-            dir: $dir,
-            system: $system,
-            config: []
-        );
-
-        $log->fake("info")
-            ->return(null)
-            ->repeat(1);
-
-        $directory->fake("getRootDir")
-            ->return("/#")
-            ->fake("getStatefulDir")
-            ->return("/#/c")
-            ->fake("getStateDir")
-            ->return("/tmp/state")
-            ->fake("getPackagesDir")
-            ->return("/tmp/packages")
-            ->fake("getTaskDir")
-            ->return("/tmp/task")
-            ->fake("getOtherDir")
-            ->return("/tmp/other")
-            ->repeat(1)
-            ->fake("createDir")
-            ->expect(dir: "/tmp/other/valvoid/fusion")
-            ->expect(dir: "/tmp/other/valvoid/fusion/c")
-            ->expect(dir: "/tmp/other/valvoid/fusion/d0")
-            ->fake("copy")
-            ->expect(from: "/#/c/f2", to: "/tmp/other/valvoid/fusion/c/f2")
-            ->expect(from: "/#/d0/f3", to: "/tmp/other/valvoid/fusion/d0/f3")
-            ->expect(from: "/#/f0", to: "/tmp/other/valvoid/fusion/f0")
-            ->expect(from: "/#/fusion", to: "/tmp/other/valvoid/fusion/fusion")
-            ->expect(from: "/tmp/state/f1", to: "/#/f1")
-            ->fake("delete")
-            ->expect(file: "/#/c/f2")
-            ->expect(file: "/#/d0/f3")
-            ->expect(file: "/#/d0")
-            ->expect(file: "/#/f0")
-            ->expect(file: "/tmp/state/f1");
-
-        $group->fake("hasDownloadable")
-            ->return(true)
-            ->fake("getExternalRootMetadata")
-            ->return($external)
-            ->fake("getInternalRootMetadata")
-            ->return($internal)
-            ->fake("getExternalMetas")
-            ->return(["valvoid/fusion" => $external])
-            ->fake("getInternalMetas")
-            ->return(["valvoid/fusion" => $internal]);
-
-        $external->fake("getCategory")
-            ->return(ExternalCategory::DOWNLOADABLE)
-            ->repeat(1)
-            ->fake("getStatefulPath")
-            ->return("/c")
-            ->fake("onInstall")
-            ->return(true)
-            ->fake("getContent")
-            ->return(["###"]);
-
-        $internal->fake("getCategory")
-            ->return(InternalCategory::OBSOLETE)
-            ->repeat(1)
-            ->fake("getStatefulPath")
-            ->return("/c")
-            ->fake("onDelete")
-            ->return(true);
-
-        $box->fake("get")
-            ->expect(class: Root::class,
-                arguments: ["dir" => "/tmp/other/valvoid/fusion"])
-            ->return($root)
-            ->expect(class: Content::class, arguments: ["content" => ["###"]])
-            ->return($content);
-
-        $bus->fake("broadcast")
-            ->expect(event: $root);
-
-        $dir->fake("getDirname")
-            ->return("/#/d0/d1")
-            ->fake("getFilenames")
-            ->expect(dir: "/#")
-            ->return(["c", "d0", "f0", "fusion"])
-            ->expect(dir: "/#/c")
-            ->return(["f2"])
-            ->expect(dir: "/#/d0")
-            ->return(["f3"])
-            ->expect(dir: "/#")
-            ->return(["c", "d0", "f0", "fusion"])
-            ->expect(dir: "/#/c")
-            ->return(["f2"])
-            ->expect(dir: "/#/d0")
-            ->return(["f3"])
-            ->expect(dir: "/tmp/state")
-            ->return(["c", "f1", "fusion"])
-            ->expect(dir: "/tmp/state/c")
-            ->return([])
-            ->fake("is")
-            ->expect(dir: "/#/c")
-            ->return(true)
-            ->expect(dir: "/#/c/f2")
-            ->return(false)
-            ->expect(dir: "/#/d0")
-            ->return(true)
-            ->expect(dir: "/#/d0/f3")
-            ->return(false)
-            ->expect(dir: "/#/f0")
-            ->expect(dir: "/#/fusion")
-            ->expect(dir: "/#/c")
-            ->return(true)
-            ->expect(dir: "/tmp/state/c")
-            ->expect(dir: "/tmp/state/f1")
-            ->return(false)
-            ->expect(dir: "/tmp/state/fusion");
-
-        $file->fake("is")
-            ->expect(file: "/#/c")
-            ->return(false)
-            ->expect(file: "/#/c/f2")
-            ->return(true)
-            ->expect(file: "/#/d0")
-            ->return(false)
-            ->expect(file: "/#/d0/f3")
-            ->return(true)
-            ->expect(file: "/#/f0")
-            ->expect(file: "/#/fusion")
-            ->fake("get")
-            ->expect(file: "/tmp/state/fusion")
-            ->return("###")
-            ->fake("put")
-            ->expect(file: "/#/fusion", data: "")
-            ->return(1)
-            ->expect(file: "/#/fusion", data: "###")
-            ->fake("exists")
-            ->expect(file: "/#/c")
-            ->return(true);
-
-        $system->fake("getOsFamily")
-            ->return("Windows")
-            ->fake("getBacktrace")
-            ->return([["file" => "/#/fusion"]]);
-
-        $task->execute();
-    }
-
-    public function testShiftNestedWithExecutedFiles(): void
-    {
-        $box = $this->createMock(Box::class);
-        $bus = $this->createMock(Bus::class);
-        $group = $this->createMock(Group::class);
-        $log = $this->createMock(Log::class);
-        $directory = $this->createMock(Dir::class);
-        $file = $this->createMock(File::class);
-        $dir = $this->createMock(DirWrapper::class);
-        $system = $this->createMock(System::class);
-        $internal = $this->createMock(Internal::class);
-        $external = $this->createMock(External::class);
-        $content = $this->createStub(Content::class);
-        $root = $this->createStub(Root::class);
-        $executable = $this->createMock(Executable::class);
-        $task = new Shift(
-            box: $box,
-            bus: $bus,
-            group: $group,
-            log: $log,
-            directory: $directory,
-            file: $file,
-            dir: $dir,
-            system: $system,
-            config: []
-        );
-
-        $log->fake("info")
-            ->return(null)
-            ->repeat(2);
-
-        $executable->fake("shift")
-            ->return(null);
-
-        $system->fake("getOsFamily")
-            ->return("Windows")
-            ->fake("getBacktrace")
-            ->return([["file" => "/#/deps/valvoid/fusion/fusion"]]);
-
-        $directory->fake("getRootDir")
-            ->return("/#")
-            ->fake("getStateDir")
-            ->return("/tmp/state")
-            ->repeat(1)
-            ->fake("getPackagesDir")
-            ->return("/tmp/packages")
-            ->fake("getTaskDir")
-            ->return("/tmp/task")
-            ->fake("getOtherDir")
-            ->return("/tmp/other")
-            ->repeat(1)
-            ->fake("createDir")
-            ->expect(dir: "/tmp/other/valvoid/fusion")
-            ->expect(dir: "/tmp/other/valvoid/fusion/c")
-            ->expect(dir: "/tmp/other/valvoid/fusion/deps")
-            ->expect(dir: "/tmp/other/valvoid/fusion/deps/valvoid")
-            ->expect(dir: "/tmp/other/valvoid/fusion/deps/valvoid/fusion")
-            ->expect(dir: "/tmp/other/valvoid/fusion/deps/valvoid/fusion/d0")
-            ->expect(dir: "/#/deps/valvoid/fusion/d1")
-            ->fake("delete")
-            ->expect(file: "/#/c/f2")
-            ->expect(file: "/#/deps/valvoid/fusion/d0/f4")
-            ->expect(file: "/#/deps/valvoid/fusion/d0")
-            ->expect(file: "/#/deps/valvoid/fusion/f3")
-            ->expect(file: "/tmp/state/deps/valvoid/fusion/d1/f6")
-            ->expect(file: "/tmp/state/deps/valvoid/fusion/f5")
-            ->fake("copy")
-            ->expect(from: "/tmp/state/c/f1", to: "/#/c/f1")
-            ->expect(from: "/#/c/f2", to: "/tmp/other/valvoid/fusion/c/f2")
-            ->expect(from: "/#/deps/valvoid/fusion/d0/f4",
-                to: "/tmp/other/valvoid/fusion/deps/valvoid/fusion/d0/f4")
-            ->expect(from: "/#/deps/valvoid/fusion/f3",
-                to: "/tmp/other/valvoid/fusion/deps/valvoid/fusion/f3")
-            ->expect(from: "/#/deps/valvoid/fusion/fusion",
-                to: "/tmp/other/valvoid/fusion/deps/valvoid/fusion/fusion")
-            ->expect(from: "/tmp/state/deps/valvoid/fusion/d1/f6",
-                to: "/#/deps/valvoid/fusion/d1/f6")
-            ->expect(from: "/tmp/state/deps/valvoid/fusion/f5",
-                to: "/#/deps/valvoid/fusion/f5");
-
-        $group->fake("hasDownloadable")
-            ->return(true)
-            ->fake("getExternalRootMetadata")
-            ->return(null)
-            ->fake("getExternalMetas")
-            ->return(["valvoid/fusion" => $external])
-            ->fake("getInternalMetas")
-            ->return([
-                "i0" => $internal,
-                "valvoid/fusion" => $internal
-            ]);
-
-        $box->fake("get")
-            ->expect(class: Executable::class,
-                arguments: ["paths" => ["#executables"]])
-            ->return($executable)
-            ->expect(class: Content::class, arguments: ["content" => ["###"]])
-            ->return($content)
-            ->expect(class: Root::class,
-                arguments: ["dir" => "/tmp/other/valvoid/fusion"])
-            ->return($root)
-            ->expect(class: Content::class, arguments: ["content" => ["###"]])
-            ->return($content);
-
-        $bus->fake("broadcast")
-            ->expect(event: $root);
-
-        $internal->fake("getCategory")
-            ->return(InternalCategory::RECYCLABLE) // i0
-            ->return(InternalCategory::OBSOLETE) // fusion
-            ->fake("getDir")
-            ->return("")
-            ->fake("getStatefulPath")
-            ->return("/c")
-            ->fake("getSource")
-            ->return("/#")
-            ->return("/#/deps/valvoid/fusion")
-            ->fake("getStructureMutables")
-            ->return([])
-            ->fake("onUpdate")
-            ->return(true)
-            ->fake("onDelete")
-            ->return(true)
-            ->fake("getContent")
-            ->return(["###"])
-            ->fake("getExecutablePaths")
-            ->return(["#executables"]);
-
-        $external->fake("getCategory")
-            ->return(ExternalCategory::DOWNLOADABLE)
-            ->fake("onInstall")
-            ->return(true)
-            ->fake("getContent")
-            ->return(["###"])
-            ->fake("getDir")
-            ->return("/deps/valvoid/fusion");
-
-        $dir->fake("getDirname")
-            ->return("/#/d0/d1")
-            ->fake("getFilenames")
-            ->expect(dir: "/#/c")
-            ->return(["f2"])
-            ->expect(dir: "/tmp/state/c")
-            ->return(["f1"])
-            ->expect(dir: "/#")
-            ->return(["c", "deps"])
-            ->expect(dir: "/#/c")
-            ->return(["f2"])
-            ->expect(dir: "/#/deps")
-            ->return(["valvoid"])
-            ->expect(dir: "/#/deps/valvoid")
-            ->return(["fusion"])
-            ->expect(dir: "/#/deps/valvoid/fusion")
-            ->return(["d0", "f3", "fusion"])
-            ->expect(dir: "/#/deps/valvoid/fusion/d0")
-            ->return(["f4"])
-            ->expect(dir: "/#/deps/valvoid/fusion")
-            ->return(["d0", "f3", "fusion"])
-            ->expect(dir: "/#/deps/valvoid/fusion/d0")
-            ->return(["f4"])
-            ->expect(dir: "/tmp/state/deps/valvoid/fusion")
-            ->return(["d1", "f5", "fusion"])
-            ->expect(dir: "/tmp/state/deps/valvoid/fusion/d1")
-            ->return(["f6"])
-            ->fake("is")
-            ->expect(dir: "/#/c/f2")
-            ->return(false)
-            ->expect(dir: "/#/deps/valvoid/fusion/d0")
-            ->return(true)
-            ->expect(dir: "/#/deps/valvoid/fusion/d0/f4")
-            ->return(false)
-            ->expect(dir: "/#/deps/valvoid/fusion/f3")
-            ->return(false)
-            ->expect(dir: "/#/deps/valvoid/fusion/fusion")
-            ->expect(dir: "/tmp/state/deps/valvoid/fusion/d1")
-            ->return(true)
-            ->expect(dir: "/tmp/state/deps/valvoid/fusion/d1/f6")
-            ->return(false)
-            ->expect(dir: "/tmp/state/deps/valvoid/fusion/f5")
-            ->expect(dir: "/tmp/state/deps/valvoid/fusion/fusion");
-
-        $file->fake("exists")
-            ->expect(file: "/#/c")
-            ->return(true)
-            ->expect(file: "/#/deps/valvoid/fusion")
-            ->expect(file: "/#/deps/valvoid/fusion/d1")
-            ->return(false)
-            ->fake("is")
-            ->expect(file: "/tmp/state/c/f1")
-            ->return(true)
-            ->expect(file: "/#/c")
-            ->return(false)
-            ->expect(file: "/#/c/f2")
-            ->return(true)
-            ->expect(file: "/#/deps")
-            ->return(false)
-            ->expect(file: "/#/deps/valvoid")
-            ->expect(file: "/#/deps/valvoid/fusion")
-            ->expect(file: "/#/deps/valvoid/fusion/d0")
-            ->expect(file: "/#/deps/valvoid/fusion/d0/f4")
-            ->return(true)
-            ->expect(file: "/#/deps/valvoid/fusion/f3")
-            ->expect(file: "/#/deps/valvoid/fusion/fusion")
-            ->fake("put")
-            ->expect(file: "/#/deps/valvoid/fusion/fusion", data: "")
-            ->return(1)
-            ->expect(file: "/#/deps/valvoid/fusion/fusion", data: "###")
-            ->fake("get")
-            ->expect(file: "/tmp/state/deps/valvoid/fusion/fusion")
-            ->return("###");
 
         $task->execute();
     }

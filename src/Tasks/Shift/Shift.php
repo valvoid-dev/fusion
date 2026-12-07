@@ -63,9 +63,6 @@ class Shift extends Task
     /** @var string[] Cache and nested source dirs. */
     private array $lockedDirs = [];
 
-    /** @var string Normalized executed file deletion. */
-    private string $executedFile = "#";
-
     /**
      * Constructs the task.
      *
@@ -86,7 +83,6 @@ class Shift extends Task
         private readonly Directory $directory,
         private readonly File $file,
         private readonly Dir $dir,
-        private readonly System $system,
         array $config)
     {
         parent::__construct($config);
@@ -392,21 +388,6 @@ class Shift extends Task
     {
         $to = $this->directory->getOtherDir() . "/valvoid/fusion";
 
-        // workaround for windows executed files bug
-        // https://github.com/php/php-src/issues/7910
-        // replace only file content since PHP holds/blocks file pointer
-        if ($this->system->getOsFamily() == 'Windows') {
-            $trace = $this->system->getBacktrace(DEBUG_BACKTRACE_IGNORE_ARGS);
-            $this->executedFile = end($trace)["file"] ??
-                throw new Error(
-                    "Cant get executed file from backtrace " .
-                    "to work around the windows bug."
-                );
-
-            $this->executedFile = str_replace('\\', '/',
-                $this->executedFile);
-        }
-
         $this->directory->createDir($to);
         $this->copyDir($this->root, $to);
 
@@ -441,12 +422,7 @@ class Shift extends Task
                     if ($this->file->exists($target))
                         $this->shiftDirectory($source, $target);
 
-                    // dir of executed file?
-                    elseif (str_starts_with($this->executedFile, $to)) {
-                        $this->directory->createDir($target);
-                        $this->shiftDirectory($source, $target);
-
-                    } else {
+                    else {
                         $this->directory->createDir($target);
 
                         // cross filesystem rename
@@ -467,27 +443,9 @@ class Shift extends Task
      */
     private function shiftFile(string $from, string $to): void
     {
-        // normalized
-        // keep executed file and replace content
-        if ($this->executedFile == $to) {
-            $content = $this->file->get($from);
-
-            if ($content === false)
-                throw new Error(
-                    "Can't read for executed file \"$from\"."
-                );
-
-            if ($this->file->put($to, $content) === false)
-                throw new Error(
-                    "Can't write to executed file \"$to\"."
-                );
-
-        } else {
-
-            // cross filesystem rename
-            $this->directory->copy($from, $to);
-            $this->directory->delete($from);
-        }
+        // cross filesystem rename
+        $this->directory->copy($from, $to);
+        $this->directory->delete($from);
     }
 
     /**
@@ -546,20 +504,11 @@ class Shift extends Task
                     if (!in_array($file, $this->lockedDirs))
                         $this->cleanUpDir($file);
 
-                // normalized executed file deletion
-                // replace content
-                } elseif ($this->executedFile == $file) {
-                    if ($this->file->put($file, "") === false)
-                        throw new Error(
-                            "Can't clear executed file '$file'."
-                        );
-
                 } else $this->directory->delete($file);
             }
 
         foreach ($this->lockedDirs as $lockedDir)
-            if (str_starts_with($lockedDir, $dir) ||
-                str_starts_with($this->executedFile, $dir))
+            if (str_starts_with($lockedDir, $dir))
                 return;
 
         $this->directory->delete($dir);
