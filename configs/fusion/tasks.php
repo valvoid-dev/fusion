@@ -32,21 +32,29 @@ use Valvoid\Fusion\Tasks\Replicate\Replicate;
 use Valvoid\Fusion\Tasks\Shift\Shift;
 use Valvoid\Fusion\Tasks\Stack\Stack;
 
+$build = [
+    "image" => Image::class,
+    "build" => Build::class,
+    "categorize" => Categorize::class,
+    "download" => Download::class,
+    "copy" => Copy::class,
+    "extend" => Extend::class,
+    "inflate" => Inflate::class,
+    "register" => Register::class,
+    "snap" => Snap::class,
+    "stack" => Stack::class,
+    "shift" => Shift::class,
+];
+
+// keep next state inside configured state dir
+// do not replace current
+$preview = $build;
+$preview["shift"] = null;
+
 return [
     "tasks" => [
-        "build" => [
-            "image" => Image::class,
-            "build" => Build::class,
-            "categorize" => Categorize::class,
-            "download" => Download::class,
-            "copy" => Copy::class,
-            "extend" => Extend::class,
-            "inflate" => Inflate::class,
-            "register" => Register::class,
-            "snap" => Snap::class,
-            "stack" => Stack::class,
-            "shift" => Shift::class,
-        ],
+        "build" => $build,
+        "preview" => $preview,
         "replicate" => [
             "image" => Image::class,
             "replicate" => Replicate::class,
