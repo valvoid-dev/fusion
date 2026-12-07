@@ -2,9 +2,9 @@
     "name": "Fusion",
     "description": "A package manager for PHP projects.",
     "id": "valvoid/fusion",
-    "version": "2.4.0",
+    "version": "3.0.0",
     "structure": {
-        "valvoid.com/valvoid": "fusion/2.0.0",
+        "valvoid.com/valvoid": "fusion/3.0.0",
         "/config": "extendable",
         "/dependencies": "valvoid.com/valvoid/box/2.0.0",
         "/fusion": "executable",
