@@ -737,9 +737,7 @@ class ShiftTest extends Wrapper
             ->fake("onInstall")
             ->return(true)
             ->fake("getContent")
-            ->return(["###"])
-            ->fake("getDir")
-            ->return("");
+            ->return(["###"]);
 
         $internal->fake("getCategory")
             ->return(InternalCategory::OBSOLETE)
@@ -961,8 +959,7 @@ class ShiftTest extends Wrapper
             ->fake("getContent")
             ->return(["###"])
             ->fake("getDir")
-            ->return("/deps/valvoid/fusion")
-            ->repeat(1);
+            ->return("/deps/valvoid/fusion");
 
         $dir->fake("getDirname")
             ->return("/#/d0/d1")
