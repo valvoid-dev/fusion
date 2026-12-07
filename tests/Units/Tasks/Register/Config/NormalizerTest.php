@@ -33,7 +33,7 @@ class NormalizerTest extends Wrapper
 
         $normalizer->normalize([], $config);
         $this->validate($config)
-            ->as(["scope" => "system"]);
+            ->as(["scope" => "user"]);
     }
 
     public function testPassedScope(): void

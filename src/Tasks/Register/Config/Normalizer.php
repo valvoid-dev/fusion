@@ -36,8 +36,8 @@ class Normalizer implements ConfigNormalizer
      */
     public function normalize(array $breadcrumb, array &$config): void
     {
-        // root executables system-wide by default
+        // root executables user-wide by default
         // dependency executable are per project
-        $config["scope"] ??= "system";
+        $config["scope"] ??= "user";
     }
 }
