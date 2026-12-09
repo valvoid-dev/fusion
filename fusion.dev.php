@@ -33,8 +33,9 @@ return [
             "/dependencies" => "reflex/1.1.0",
         ],
 
-        // do not create standalone executable
-        // create user-wide dev instead
+        // use custom name for development executable
+        // to avoid conflict with production
+        // otherwise Fusion will auto resolve to fusion_valvoid
         "/fusion" => null,
         "/fusion_dev" => "executable"
     ]
