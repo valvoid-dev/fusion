@@ -68,10 +68,6 @@ return [
             "stack" => Stack::class,
             "shift" => Shift::class,
         ],
-        "inflate" => [
-            "image" => Image::class,
-            "inflate" => Inflate::class
-        ],
         "register" => [
             "image" => Image::class,
             "inflate" => Inflate::class,
