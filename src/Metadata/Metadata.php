@@ -21,10 +21,12 @@
 
 namespace Valvoid\Fusion\Metadata;
 
+use Throwable;
 use Valvoid\Box\Box;
 use Valvoid\Fusion\Dir\Dir;
 use Valvoid\Fusion\Log\Events\Errors\Lifecycle;
 use Valvoid\Fusion\Log\Log;
+use Valvoid\Fusion\Wrappers\Buffer;
 use Valvoid\Fusion\Wrappers\File;
 
 /**
@@ -207,15 +209,6 @@ abstract class Metadata
     }
 
     /**
-     * Handles lifecycle error.
-     *
-     * @param int $errno
-     * @param string $message Message.
-     * @throws Lifecycle
-     */
-    abstract protected function errorHandlerCallback(int $errno, string $message): void;
-
-    /**
      * Triggers optional lifecycle copy callback and returns
      * triggered or not indicator.
      *
@@ -261,16 +254,19 @@ abstract class Metadata
                 "The file '" . $this->lifecycle["file"] . "' does not exist."
             );
 
-        set_error_handler($this->errorHandlerCallback(...));
-        ob_start();
+        try {
+            $buffer = $this->box->get(Buffer::class);
+            $buffer->activate();
 
-        $indicator = $file->require($hook, $variables);
+            $indicator = $file->require($hook, $variables);
 
-        restore_error_handler();
+            $log = $this->box->get(Log::class);
+            $log->verbose("callback exit indicator '$indicator'");
+            $log->debug($buffer->get());
 
-        $log = $this->box->get(Log::class);
-        $log->verbose("callback exit indicator '$indicator'");
-        $log->debug(ob_get_clean());
+        } catch (Throwable $exception) {
+            $this->throwLifecycleError($exception->getMessage());
+        }
 
         return $indicator;
     }

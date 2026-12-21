@@ -21,9 +21,9 @@
 
 namespace Valvoid\Fusion\Metadata\External;
 
+use Exception;
 use Valvoid\Fusion\Dir\Dir;
 use Valvoid\Fusion\Log\Events\Errors\Lifecycle;
-use Valvoid\Fusion\Log\Log;
 use Valvoid\Fusion\Metadata\Metadata;
 use Valvoid\Fusion\Tasks\Group;
 
@@ -74,42 +74,10 @@ class External extends Metadata
     }
 
     /**
-     * Handles lifecycle error.
-     *
-     * @param int $errno
-     * @param string $message Message.
-     * @throws Lifecycle
-     */
-    protected function errorHandlerCallback(int $errno, string $message): void
-    {
-        ob_clean();
-
-        if ($errno == E_USER_ERROR)
-            $this->throwLifecycleError($message);
-
-        $lifecycle = $this->box->get(Lifecycle::class,
-            message: $message,
-            layer: array_key_first($this->layers),
-            breadcrumb: $this->getLifecycleBreadcrumb(),
-            path: $this->getPath()
-        );
-
-        match ($errno) {
-            E_USER_NOTICE => $this->box->get(Log::class)->notice($lifecycle),
-            E_USER_WARNING => $this->box->get(Log::class)->warning($lifecycle),
-            default => $this->box->get(Log::class)->info($lifecycle)
-        };
-
-        // log
-        // print non-error
-        ob_flush();
-    }
-
-    /**
      * Throws lifecycle error.
      *
      * @param string $message Message.
-     * @throws Lifecycle Error.
+     * @throws Lifecycle|Exception Error.
      */
     protected function throwLifecycleError(string $message): void
     {

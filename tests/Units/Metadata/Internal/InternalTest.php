@@ -21,12 +21,15 @@
 
 namespace Valvoid\Fusion\Tests\Units\Metadata\Internal;
 
+use Exception;
 use Valvoid\Box\Box;
 use Valvoid\Fusion\Dir\Dir;
+use Valvoid\Fusion\Log\Events\Errors\Lifecycle;
 use Valvoid\Fusion\Log\Log;
 use Valvoid\Fusion\Metadata\Internal\Category;
 use Valvoid\Fusion\Metadata\Internal\Internal;
 use Valvoid\Fusion\Tasks\Group;
+use Valvoid\Fusion\Wrappers\Buffer;
 use Valvoid\Fusion\Wrappers\File;
 use Valvoid\Reflex\Test\Wrapper;
 
@@ -178,12 +181,15 @@ class InternalTest extends Wrapper
         $dir = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $log = $this->createMock(Log::class);
+        $buffer = $this->createMock(Buffer::class);
 
         $box->fake("get")
             ->expect(class: Dir::class)
             ->return($dir)
             ->expect(class: File::class)
             ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
             ->expect(class: Log::class)
             ->return($log);
 
@@ -202,6 +208,11 @@ class InternalTest extends Wrapper
             ->fake("debug")
             ->expect(event: "");
 
+        $buffer->fake("activate")
+            ->return(true)
+            ->fake("get")
+            ->return("");
+
         $this->validate($this->metadata->onCopy())
             ->as(true);
     }
@@ -211,10 +222,13 @@ class InternalTest extends Wrapper
         $box = $this->recycleMock(Box::class);
         $file = $this->resetMock(File::class);
         $log = $this->recycleMock(Log::class);
+        $buffer = $this->createMock(Buffer::class);
 
         $box->fake("get")
             ->expect(class: File::class)
             ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
             ->expect(class: Log::class)
             ->return($log);
 
@@ -225,6 +239,11 @@ class InternalTest extends Wrapper
             ->expect(file: "--source--/update.php", variables: [[]])
             ->return(true);
 
+        $buffer->fake("activate")
+            ->return(true)
+            ->fake("get")
+            ->return("");
+
         $this->validate($this->metadata->onUpdate())
             ->as(true);
     }
@@ -234,10 +253,13 @@ class InternalTest extends Wrapper
         $box = $this->recycleMock(Box::class);
         $file = $this->resetMock(File::class);
         $log = $this->recycleMock(Log::class);
+        $buffer = $this->createMock(Buffer::class);
 
         $box->fake("get")
             ->expect(class: File::class)
             ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
             ->expect(class: Log::class)
             ->return($log);
 
@@ -247,6 +269,11 @@ class InternalTest extends Wrapper
             ->fake("require")
             ->expect(file: "--source--/delete.php", variables: [[]])
             ->return(true);
+
+        $buffer->fake("activate")
+            ->return(true)
+            ->fake("get")
+            ->return("");
 
         $this->validate($this->metadata->onDelete())
             ->as(true);
@@ -260,6 +287,7 @@ class InternalTest extends Wrapper
         $dir = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $log = $this->createMock(Log::class);
+        $buffer = $this->createMock(Buffer::class);
 
         $box->fake("get")
             ->expect(class: Group::class)
@@ -268,6 +296,8 @@ class InternalTest extends Wrapper
             ->return($dir)
             ->expect(class: File::class)
             ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
             ->expect(class: Log::class)
             ->return($log);
 
@@ -293,7 +323,49 @@ class InternalTest extends Wrapper
             ->fake("debug")
             ->expect(event: "");
 
+        $buffer->fake("activate")
+            ->return(true)
+            ->fake("get")
+            ->return("");
+
         $this->validate($this->metadata->onMigrate())
             ->as(true);
+    }
+
+    public function testHookException(): void
+    {
+        $box = $this->recycleMock(Box::class);
+        $file = $this->resetMock(File::class);
+        $buffer = $this->createMock(Buffer::class);
+        $exception = $this->createStub(Lifecycle::class);
+
+        $box->fake("get")
+            ->expect(class: File::class)
+            ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
+            ->expect(class: Lifecycle::class)
+            ->return($exception);
+
+        $file->fake("exists")
+            ->expect(file: "--source--/delete.php")
+            ->return(true)
+            ->fake("require")
+            ->hook(function ($file, $variables) {
+                $this->validate($file)
+                    ->as("--source--/delete.php");
+
+                $this->validate($variables)
+                    ->as([[]]);
+
+                throw new Exception("Hook failed.");
+            });
+
+        $buffer->fake("activate")
+            ->return(true);
+
+        $this->expectException($exception::class);
+
+        $this->metadata->onDelete();
     }
 }

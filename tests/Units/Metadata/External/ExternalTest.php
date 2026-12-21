@@ -21,13 +21,16 @@
 
 namespace Valvoid\Fusion\Tests\Units\Metadata\External;
 
+use Exception;
 use Valvoid\Box\Box;
 use Valvoid\Fusion\Dir\Dir;
+use Valvoid\Fusion\Log\Events\Errors\Lifecycle;
 use Valvoid\Fusion\Log\Log;
 use Valvoid\Fusion\Metadata\External\Category;
 use Valvoid\Fusion\Metadata\External\External;
 use Valvoid\Fusion\Metadata\Internal\Internal;
 use Valvoid\Fusion\Tasks\Group;
+use Valvoid\Fusion\Wrappers\Buffer;
 use Valvoid\Fusion\Wrappers\File;
 use Valvoid\Reflex\Test\Wrapper;
 
@@ -169,12 +172,15 @@ class ExternalTest extends Wrapper
         $dir = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $log = $this->createMock(Log::class);
+        $buffer = $this->createMock(Buffer::class);
 
         $box->fake("get")
             ->expect(class: Dir::class)
             ->return($dir)
             ->expect(class: File::class)
             ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
             ->expect(class: Log::class)
             ->return($log);
 
@@ -192,6 +198,11 @@ class ExternalTest extends Wrapper
             ->expect(event: "callback exit indicator '1'")
             ->fake("debug")
             ->expect(event: "");
+
+        $buffer->fake("activate")
+            ->return(true)
+            ->fake("get")
+            ->return("");
 
         $this->validate($this->metadata->onCopy())
             ->as(true);
@@ -239,6 +250,7 @@ class ExternalTest extends Wrapper
         $dir = $this->createMock(Dir::class);
         $file = $this->createMock(File::class);
         $log = $this->createMock(Log::class);
+        $buffer = $this->createMock(Buffer::class);
 
         $box->fake("get")
             ->expect(class: Group::class)
@@ -247,6 +259,8 @@ class ExternalTest extends Wrapper
             ->return($dir)
             ->expect(class: File::class)
             ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
             ->expect(class: Log::class)
             ->return($log);
 
@@ -274,7 +288,62 @@ class ExternalTest extends Wrapper
             ->fake("debug")
             ->expect(event: "");
 
+        $buffer->fake("activate")
+            ->return(true)
+            ->fake("get")
+            ->return("");
+
         $this->validate($this->metadata->onMigrate())
             ->as(true);
+    }
+
+    public function testHookException(): void
+    {
+        $box = $this->recycleMock(Box::class);
+        $dir = $this->createMock(Dir::class);
+        $file = $this->createMock(File::class);
+        $buffer = $this->createMock(Buffer::class);
+        $group = $this->createMock(Group::class);
+        $exception = $this->createStub(Lifecycle::class);
+
+        $box->fake("get")
+            ->expect(class: Dir::class)
+            ->return($dir)
+            ->expect(class: File::class)
+            ->return($file)
+            ->expect(class: Buffer::class)
+            ->return($buffer)
+            ->expect(class: Group::class)
+            ->return($group)
+            ->expect(class: Lifecycle::class)
+            ->return($exception);
+
+        $group->fake("getEventTrace")
+            ->expect(source: "#l")
+            ->return([]);
+
+        $dir->fake("getStateDir")
+            ->return("#0");
+
+        $file->fake("exists")
+            ->expect(file: "#0/copy.php") // + empty dir
+            ->return(true)
+            ->fake("require")
+            ->hook(function ($file, $variables) {
+                $this->validate($file)
+                    ->as("#0/copy.php");
+
+                $this->validate($variables)
+                    ->as([[]]);
+
+                throw new Exception("Hook failed.");
+            });
+
+        $buffer->fake("activate")
+            ->return(true);
+
+        $this->expectException($exception::class);
+
+        $this->metadata->onCopy();
     }
 }
