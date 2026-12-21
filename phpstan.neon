@@ -7,6 +7,8 @@ parameters:
     - src
     - tests
   earlyTerminatingMethodCalls:
+    Valvoid\Fusion\Metadata\Metadata:
+      - throwLifecycleError
     Valvoid\Fusion\Hub\Requests\Remote\Remote:
       - throwError
     Valvoid\Fusion\Config\Logic:
