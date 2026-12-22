@@ -2,8 +2,11 @@ name: Fusion CI
 
 on:
   push:
+    branches:
+      - 'main'
+      - '*.*'
     tags:
-      - '*'
+      - '*.*.*'
 
 permissions:
   contents: read
@@ -13,28 +16,7 @@ env:
   PACKAGE_FILE: standalone-build.tar.gz
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    outputs:
-      valid: ${{ steps.check.outputs.valid }}
-      version: ${{ steps.check.outputs.version }}
-    steps:
-      - id: check
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME}"
-
-          if [[ "$VERSION" =~ $VERSION_TAG_REGEX ]]; then
-            echo "valid=true" >> "$GITHUB_OUTPUT"
-            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          else
-            echo "valid=false" >> "$GITHUB_OUTPUT"
-            echo "Ignoring non-release tag: $VERSION"
-          fi
-
   build-development-package:
-    needs: validate
-    if: needs.validate.outputs.valid == 'true'
     runs-on: ubuntu-latest
     container:
       image: valvoid/fusion:2
@@ -50,8 +32,7 @@ jobs:
             reflex
 
   analyze-code:
-    needs: [validate, build-development-package]
-    if: needs.validate.outputs.valid == 'true'
+    needs: build-development-package
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/phpstan/phpstan:2.1.6
@@ -64,8 +45,7 @@ jobs:
       - run: phpstan analyse -c phpstan.neon --error-format table
 
   test-units:
-    needs: [validate, build-development-package, analyze-code]
-    if: needs.validate.outputs.valid == 'true'
+    needs: build-development-package
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -93,6 +73,25 @@ jobs:
           fi
 
       - run: php reflex units
+
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      valid: ${{ steps.check.outputs.valid }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - id: check
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$VERSION" =~ $VERSION_TAG_REGEX ]]; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          else
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+            echo "Ignoring non-release ref: $VERSION"
+          fi
 
   test-integrations:
     needs: [validate, build-development-package, test-units]
