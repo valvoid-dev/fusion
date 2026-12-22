@@ -1,43 +1,25 @@
-name: Fusion CI
+name: tests
 
 on:
+  pull_request:
   push:
-    branches:
-      - 'main'
-      - '*.*'
-    tags:
-      - '*.*.*'
 
 permissions:
   contents: read
 
 jobs:
-  checkout:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dev-package-build
-          path: .
-          include-hidden-files: true
-
   build-development-package:
-    needs: checkout
     runs-on: ubuntu-latest
     container:
       image: valvoid/fusion:2
     steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: dev-package-build
+      - run: apk add --no-cache git
+      - uses: actions/checkout@v7
       - run: fusion build
       - uses: actions/upload-artifact@v7
         with:
           name: dev-package-build
           path: .
-          include-hidden-files: true
-          overwrite: true
 
   analyze-code:
     needs: build-development-package
@@ -60,7 +42,6 @@ jobs:
     container:
       image: php:${{ matrix.php-version }}-alpine
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
           name: dev-package-build
