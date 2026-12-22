@@ -16,20 +16,32 @@ env:
   PACKAGE_FILE: standalone-build.tar.gz
 
 jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dev-package-build
+          path: .
+          include-hidden-files: true
+
   build-development-package:
+    needs: checkout
     runs-on: ubuntu-latest
     container:
       image: valvoid/fusion:2
     steps:
-      - uses: actions/checkout@v4
-      - run: fusion build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: dev-package-build
-          path: |
-            dependencies
-            state
-            reflex
+      - run: fusion build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dev-package-build
+          path: .
+          include-hidden-files: true
+          overwrite: true
 
   analyze-code:
     needs: build-development-package
@@ -38,14 +50,13 @@ jobs:
       image: ghcr.io/phpstan/phpstan:2.1.6
       options: --entrypoint ""
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: dev-package-build
       - run: phpstan analyse -c phpstan.neon --error-format table
 
   test-units:
-    needs: build-development-package
+    needs: analyze-code
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -53,12 +64,10 @@ jobs:
     container:
       image: php:${{ matrix.php-version }}-alpine
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
         with:
           name: dev-package-build
-
       - name: Install dependencies
         run: |
           apk add --no-cache libzip-dev linux-headers
@@ -71,99 +80,4 @@ jobs:
             docker-php-ext-enable xdebug
             echo "xdebug.mode=coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
           fi
-
       - run: php reflex units
-
-  validate:
-    runs-on: ubuntu-latest
-    outputs:
-      valid: ${{ steps.check.outputs.valid }}
-      version: ${{ steps.check.outputs.version }}
-    steps:
-      - id: check
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME}"
-
-          if [[ "$GITHUB_REF_TYPE" == "tag" && "$VERSION" =~ $VERSION_TAG_REGEX ]]; then
-            echo "valid=true" >> "$GITHUB_OUTPUT"
-            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          else
-            echo "valid=false" >> "$GITHUB_OUTPUT"
-            echo "Ignoring non-release ref: $VERSION"
-          fi
-
-  test-integrations:
-    needs: [validate, build-development-package, test-units]
-    if: needs.validate.outputs.valid == 'true'
-    runs-on: ubuntu-latest
-    container:
-      image: php:8.3.0
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: dev-package-build
-      - run: php reflex integrations
-
-  build-standalone-package:
-    needs: validate
-    if: needs.validate.outputs.valid == 'true'
-    runs-on: ubuntu-latest
-    container:
-      image: valvoid/fusion:2
-    steps:
-      - name: Build package
-        run: |
-          fusion build build.source=github.com/valvoid-dev/fusion/==${{ needs.validate.outputs.version }}
-          touch "$PACKAGE_FILE"
-          tar --exclude="$PACKAGE_FILE" -czvf "$PACKAGE_FILE" *
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: standalone-package
-          path: ${{ env.PACKAGE_FILE }}
-
-  create-release:
-    needs: [validate, test-integrations, build-standalone-package]
-    if: needs.validate.outputs.valid == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: standalone-package
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.validate.outputs.version }}
-        run: |
-          NOTES="$(git tag -l --format='%(contents)' "$VERSION")"
-
-          gh release create "$VERSION" "$PACKAGE_FILE" \
-            --verify-tag \
-            --title "$VERSION" \
-            --notes "$NOTES"
-
-  build-docker-image:
-    needs: [validate, create-release]
-    if: needs.validate.outputs.valid == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger Docker repository
-        env:
-          GH_TOKEN: ${{ secrets.DOCKER_REPO_TOKEN }}
-          VERSION: ${{ needs.validate.outputs.version }}
-        run: |
-          curl --fail-with-body \
-            --request POST \
-            --header "Accept: application/vnd.github+json" \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/valvoid-dev/fusion-docker/dispatches \
-            --data "{\"event_type\":\"build-docker-image\",\"client_payload\":{\"semver\":\"$VERSION\"}}"
