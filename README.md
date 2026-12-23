@@ -6,7 +6,7 @@ built together through a unified modular package system.
 
 ## Documentation
 
-The separate [documentation repository](https://gitlab.com/valvoid/fusion/docs)
+The separate [documentation repository](https://github.com/valvoid-dev/fusion-docs)
 also has the [user-friendly version](https://valvoid.com/registry/packages/1/fusion-php-package-manager/docs/prologue/fusion) 
 and covers the following key features:
 
