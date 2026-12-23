@@ -1,0 +1,60 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build-development-package:
+    runs-on: ubuntu-latest
+    container:
+      image: valvoid/fusion:2
+    steps:
+      - run: apk add --no-cache git
+      - uses: actions/checkout@v7
+      - run: fusion build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dev-package-build
+          path: .
+
+  analyze-code:
+    needs: build-development-package
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/phpstan/phpstan:2.1.6
+      options: --entrypoint ""
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-package-build
+      - run: phpstan analyse -c phpstan.neon --error-format table
+
+  test-units:
+    needs: analyze-code
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: ['8.2', '8.3', '8.4', '8.5', '8.6']
+    container:
+      image: php:${{ matrix.php-version }}-alpine
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-package-build
+      - name: Install dependencies
+        run: |
+          apk add --no-cache libzip-dev linux-headers
+          apk add --update --no-cache --virtual .build-dependencies $PHPIZE_DEPS
+          docker-php-ext-configure zip
+          docker-php-ext-install zip
+
+          if [ "${{ matrix.php-version }}" != "8.6" ]; then
+            pecl install xdebug
+            docker-php-ext-enable xdebug
+            echo "xdebug.mode=coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
+          fi
+      - run: php reflex units
