@@ -1,13 +1,13 @@
 # About Fusion
 
-Fusion is a PHP package manager that removes the distinction between traditional 
-root projects and their dependencies by treating PHP projects as generic packages 
+Fusion is a PHP package manager that removes the distinction between traditional
+root projects and their dependencies by treating PHP projects as generic packages
 built together through a unified modular package system.
 
 ## Documentation
 
-The separate [documentation repository](https://gitlab.com/valvoid/fusion/docs)
-also has the [user-friendly version](https://valvoid.com/registry/packages/1/fusion-php-package-manager/docs/prologue/fusion) 
+The separate [documentation repository](https://github.com/valvoid-dev/fusion-docs)
+also has the [user-friendly version](https://valvoid.com/registry/packages/1/fusion-php-package-manager/docs/prologue/fusion)
 and covers the following key features:
 
 - **Projects Are Packages**: Build root projects together with their dependencies.
@@ -25,7 +25,7 @@ For default packages, see the [default registry](https://valvoid.com/registry).
 
 ## Contribution
 
-Each merge request serves as confirmation of ownership transfer to the 
+Each merge request serves as confirmation of ownership transfer to the
 project and must meet the following criteria:
 
 - Own intellectual property.
@@ -39,13 +39,13 @@ See the contributing file if these criteria apply to you.
 Fusion - PHP Package Manager  
 Copyright © Valvoid
 
-This program is free software: you can redistribute it and/or modify it under the 
-terms of the GNU General Public License as published by the Free Software Foundation, 
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software Foundation,
 either version 3 of the License, or (at your option) any later version.
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY 
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A 
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
 PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-You should have received a copy of the GNU General Public License along with this 
+You should have received a copy of the GNU General Public License along with this
 program. If not, see [licenses](https://www.gnu.org/licenses/).
