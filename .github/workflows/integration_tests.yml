@@ -20,8 +20,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: development-package
-      - name: Install dependencies
+          name: dev-package
+      - name: install dependencies
         run: |
           apk add --no-cache libzip-dev linux-headers
           apk add --update --no-cache --virtual .build-dependencies $PHPIZE_DEPS

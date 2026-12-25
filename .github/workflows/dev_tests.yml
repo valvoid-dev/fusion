@@ -21,7 +21,7 @@ jobs:
       - run: fusion build
       - uses: actions/upload-artifact@v7
         with:
-          name: development-package
+          name: dev-package
           path: .
 
   analyze_code:
@@ -33,14 +33,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: development-package
+          name: dev-package
       - run: phpstan analyse -c phpstan.neon --error-format table
 
   test_units:
     needs: build_development_package
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
       matrix:
         php-version: ['8.3', '8.4', '8.5', '8.6']
     container:
@@ -48,8 +47,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: development-package
-      - name: Install dependencies
+          name: dev-package
+      - name: install dependencies
         run: |
           apk add --no-cache libzip-dev linux-headers
           apk add --update --no-cache --virtual .build-dependencies $PHPIZE_DEPS
