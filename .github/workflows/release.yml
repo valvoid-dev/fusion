@@ -35,7 +35,7 @@ jobs:
       version: ${{ inputs.major }}.${{ inputs.minor }}.${{ inputs.patch }}
 
   # checkout archive through API fallback without Git
-  build_standalone_package:
+  build_init_package:
     needs: tests_integration
     runs-on: ubuntu-latest
     container:
@@ -57,16 +57,16 @@ jobs:
           tar -czvf "../../$PACKAGE_FILE" *
       - uses: actions/upload-artifact@v7
         with:
-          name: standalone-package
+          name: init-package
           path: ${{ env.PACKAGE_FILE }}
 
   create_release:
-    needs: build_standalone_package
+    needs: build_init_package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: standalone-package
+          name: init-package
       - name: create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

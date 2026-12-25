@@ -21,7 +21,7 @@ jobs:
       - run: fusion build
       - uses: actions/upload-artifact@v7
         with:
-          name: dev-package-build
+          name: development-package
           path: .
 
   analyze_code:
@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: dev-package-build
+          name: development-package
       - run: phpstan analyse -c phpstan.neon --error-format table
 
   test_units:
@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: dev-package-build
+          name: development-package
       - name: Install dependencies
         run: |
           apk add --no-cache libzip-dev linux-headers

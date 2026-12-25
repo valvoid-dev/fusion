@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: dev-package-build
+          name: development-package
       - name: Install dependencies
         run: |
           apk add --no-cache libzip-dev linux-headers
