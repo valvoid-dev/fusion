@@ -18,10 +18,12 @@ and covers the following key features:
 - **Lifecycle Hooks**: Attach custom scripts to specific workflow stages.
 - **Custom Logic**: Build your own package manager on top of Fusion.
 - **Package References**: Resolve packages by semver, commit, branch, or tag.
+- **Decentralized Registry**: Retrieve packages from multiple independent sources.
+- **Canonical Identity**: Unique metadata ID for registry and code namespace.
 
 ## Registry
 
-For default packages, see the [default registry](https://valvoid.com/registry).
+For default production packages, see the [official registry](https://valvoid.com/registry).
 
 ## Contribution
 
