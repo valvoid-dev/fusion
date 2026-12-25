@@ -1,14 +1,17 @@
-name: tests
+name: dev tests
 
 on:
+  workflow_call:
   pull_request:
   push:
+    branches:
+      - '**'
 
 permissions:
   contents: read
 
 jobs:
-  build-development-package:
+  build_development_package:
     runs-on: ubuntu-latest
     container:
       image: valvoid/fusion:2
@@ -21,8 +24,8 @@ jobs:
           name: dev-package-build
           path: .
 
-  analyze-code:
-    needs: build-development-package
+  analyze_code:
+    needs: build_development_package
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/phpstan/phpstan:2.1.6
@@ -33,10 +36,11 @@ jobs:
           name: dev-package-build
       - run: phpstan analyse -c phpstan.neon --error-format table
 
-  test-units:
-    needs: analyze-code
+  test_units:
+    needs: build_development_package
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         php-version: ['8.3', '8.4', '8.5', '8.6']
     container:
