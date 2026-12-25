@@ -1,0 +1,30 @@
+name: integration tests
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test-integrations:
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.3-alpine
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-package
+      - name: install dependencies
+        run: |
+          apk add --no-cache libzip-dev linux-headers
+          apk add --update --no-cache --virtual .build-dependencies $PHPIZE_DEPS
+          docker-php-ext-configure zip
+          docker-php-ext-install zip
+      - run: php reflex integrations
