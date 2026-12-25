@@ -1,14 +1,17 @@
-name: tests
+name: dev tests
 
 on:
+  workflow_call:
   pull_request:
   push:
+    branches:
+      - '**'
 
 permissions:
   contents: read
 
 jobs:
-  build-development-package:
+  build_development_package:
     runs-on: ubuntu-latest
     container:
       image: valvoid/fusion:2
@@ -18,11 +21,11 @@ jobs:
       - run: fusion build
       - uses: actions/upload-artifact@v7
         with:
-          name: dev-package-build
+          name: dev-package
           path: .
 
-  analyze-code:
-    needs: build-development-package
+  analyze_code:
+    needs: build_development_package
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/phpstan/phpstan:2.1.6
@@ -30,11 +33,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: dev-package-build
+          name: dev-package
       - run: phpstan analyse -c phpstan.neon --error-format table
 
-  test-units:
-    needs: analyze-code
+  test_units:
+    needs: build_development_package
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -44,7 +47,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: dev-package-build
+          name: dev-package
       - name: Install dependencies
         run: |
           apk add --no-cache libzip-dev linux-headers
