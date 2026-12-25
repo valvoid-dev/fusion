@@ -1,0 +1,85 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      major:
+        description: 'Major version'
+        required: true
+        type: number
+      minor:
+        description: 'Minor version'
+        required: true
+        type: number
+      patch:
+        description: 'Patch version'
+        required: true
+        type: number
+
+permissions:
+  actions: read
+  contents: write
+
+env:
+  VERSION: ${{ inputs.major }}.${{ inputs.minor }}.${{ inputs.patch }}
+  PACKAGE_FILE: init-package.tar.gz
+
+jobs:
+  test_development:
+    uses: ./.github/workflows/dev_tests.yml
+
+  tests_integration:
+    needs: test_development
+    uses: ./.github/workflows/integration_tests.yml
+    with:
+      version: ${{ inputs.major }}.${{ inputs.minor }}.${{ inputs.patch }}
+
+  # checkout archive through API fallback without Git
+  build_init_package:
+    needs: tests_integration
+    runs-on: ubuntu-latest
+    container:
+      image: valvoid/fusion:2
+    steps:
+
+      # use path as identifier
+      # repo does not contain it and
+      # this version must be built from development
+      # in production it does not exist yet
+      - uses: actions/checkout@v7
+        with:
+          path: valvoid/fusion
+      - run: mkdir -p valvoid/cwd
+      - name: build package
+        working-directory: valvoid/cwd
+        run: |
+          fusion build "build.source=dir/'../valvoid/fusion/==${{ env.VERSION }}"
+          tar -czvf "../../$PACKAGE_FILE" *
+      - uses: actions/upload-artifact@v7
+        with:
+          name: init-package
+          path: ${{ env.PACKAGE_FILE }}
+
+  create_release:
+    needs: build_init_package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: init-package
+      - name: create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$VERSION" "$PACKAGE_FILE" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION"
+
+  build_docker_image:
+    needs: create_release
+    uses: valvoid-dev/fusion-docker/.github/workflows/release.yml@main
+    with:
+      major: ${{ inputs.major }}
+      minor: ${{ inputs.minor }}
+      patch: ${{ inputs.patch }}
