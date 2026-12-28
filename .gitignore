@@ -1,4 +1,6 @@
 /.idea
-/state
+/state/**
+!/state/snapshot.json
+!/state/snapshot.dev.json
 /dependencies
-/reflex
+reflex
