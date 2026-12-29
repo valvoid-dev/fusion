@@ -27,7 +27,7 @@ For default production packages, see the [official registry](https://valvoid.com
 
 ## Contribution
 
-Each merge request serves as confirmation of ownership transfer to the 
+Each pull request serves as confirmation of ownership transfer to the 
 project and must meet the following criteria:
 
 - Own intellectual property.
