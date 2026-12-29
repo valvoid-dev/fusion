@@ -14,5 +14,4 @@ CONTRIBUTING.md export-ignore
 .gitignore export-ignore
 fusion.dev.php export-ignore
 phpstan.neon export-ignore
-reflex export-ignore
 fusion_dev export-ignore
