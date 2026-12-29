@@ -8,12 +8,14 @@ Fusion follows a trunk-based approach with `main` as the development branch and 
 - `2.3`: Release branch
   - `2.3.0`: Initial release
 
+> [!NOTE]
 > New features must be discussed and agreed upon before implementation to avoid investing effort in changes that may be rejected.
 
 ## Required Environment
 
 To install the shared development variation, an existing [production variation](https://valvoid.com/registry/packages/1/fusion-php-package-manager/docs/installation/standalone) of the package manager is required. For testing, Fusion depends on the [Reflex](https://valvoid.com/registry/packages/110/reflex-php-testing-framework/docs/installation/dependency) testing framework. If you plan to measure code coverage, ensure the optional `xdebug` extension is available and configured.
 
+> [!NOTE]
 > Code coverage must be explicitly enabled by setting `xdebug.mode=coverage` in `php.ini` or an `xdebug.ini` configuration file.
 
 ## Local Development
@@ -44,6 +46,7 @@ Each pull request serves as confirmation to transfer ownership of the contribute
 - Neutral content, free from political bias, for example.
 - Pure PHP without exotic extensions.
 
+> [!NOTE]
 > Create an issue before submitting a pull request to facilitate changelog tracking, and include its number in your commit message, such as `Fix whatever ... (#23)`.
 
 Push your changes to your fork and open a pull request against the original repository. Select the appropriate target branch:
