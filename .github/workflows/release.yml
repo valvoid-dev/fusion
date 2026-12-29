@@ -35,7 +35,7 @@ jobs:
       version: ${{ inputs.major }}.${{ inputs.minor }}.${{ inputs.patch }}
 
   # checkout archive through API fallback without Git
-  build_init_package:
+  replicate_init_package:
     needs: tests_integration
     runs-on: ubuntu-latest
     container:
@@ -50,10 +50,10 @@ jobs:
         with:
           path: valvoid/fusion
       - run: mkdir -p valvoid/cwd
-      - name: build package
+      - name: replicate package
         working-directory: valvoid/cwd
         run: |
-          fusion build "build.source=dir/'../valvoid/fusion/==${{ env.VERSION }}"
+          fusion replicate "replicate.source=dir/'../valvoid/fusion/==${{ env.VERSION }}"
           tar -czvf "../../$PACKAGE_FILE" *
       - uses: actions/upload-artifact@v7
         with:
@@ -61,7 +61,7 @@ jobs:
           path: ${{ env.PACKAGE_FILE }}
 
   create_release:
-    needs: build_init_package
+    needs: replicate_init_package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7

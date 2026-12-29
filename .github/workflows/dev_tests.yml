@@ -11,21 +11,21 @@ permissions:
   contents: read
 
 jobs:
-  build_development_package:
+  replicate_development_package:
     runs-on: ubuntu-latest
     container:
       image: valvoid/fusion:2
     steps:
       - run: apk add --no-cache git
       - uses: actions/checkout@v7
-      - run: fusion build
+      - run: fusion replicate
       - uses: actions/upload-artifact@v7
         with:
           name: dev-package
           path: .
 
   analyze_code:
-    needs: build_development_package
+    needs: replicate_development_package
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/phpstan/phpstan:2.1.6
@@ -37,7 +37,7 @@ jobs:
       - run: phpstan analyse -c phpstan.neon --error-format table
 
   test_units:
-    needs: build_development_package
+    needs: replicate_development_package
     runs-on: ubuntu-latest
     strategy:
       matrix:
