@@ -291,20 +291,16 @@ class ReplicateTest extends Wrapper
 
         $directory->fake("getStatefulDir")
             ->return("#")
-            ->repeat(2);
+            ->repeat(1);
 
         $file->fake("exists")
-            ->expect(file: "#/snapshot.json")
+            ->expect(file: "#/snapshot.local.json")
+            ->return(false)
+            ->expect(file: "#/snapshot.dev.json")
             ->return(true)
-            ->expect(file: "#/snapshot.dev.json")
-            ->expect(file: "#/snapshot.local.json")
             ->fake("get")
-            ->expect(file: "#/snapshot.json")
-            ->return('{"#m1": "1.0.0"}')
             ->expect(file: "#/snapshot.dev.json")
-            ->return('{"#m2": "2.0.0", "#m4": "0.5.0-beta"}')
-            ->expect(file: "#/snapshot.local.json")
-            ->return('{"#m3": "1.2.3"}');
+            ->return('{"#m1": "1.0.0", "#m2": "2.0.0", "#m3": "1.2.3", "#m4": "0.5.0-beta"}');
 
         $box->fake("get")
             ->expect(class: Builder::class, arguments: ["source" => "#m1", "dir" => "#d0"])

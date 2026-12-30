@@ -263,23 +263,27 @@ class Replicate extends Task implements Interceptor
      */
     private function replicateNestedRoots(InternalMetadata $metadata): void
     {
-        foreach (["", ".dev", ".local"] as $filename) {
-            $file = $this->directory->getStatefulDir() . "/snapshot$filename.json";
+        foreach ([".local", ".dev", ""] as $filename) {
+            $file = $this->directory->getStatefulDir() .
+                "/snapshot$filename.json";
 
             if ($this->file->exists($file)) {
                 $snapshot = $this->file->get($file);
 
                 if ($snapshot === false)
                     throw new InternalError(
-                        "Can't read the snapshot file \"$file\"."
+                        "Can't read the snapshot file '$file'."
                     );
 
                 $this->addSnapshot($snapshot, $file);
 
-            // at least required production
-            } elseif ($filename === "")
+                break;
+
+            // continue until production
+            }  elseif ($filename === "")
                 throw new InternalError(
-                    "The snapshot file \"$file\" does not exist."
+                    "Can't replicate package because no snapshot " .
+                    "file was found."
                 );
         }
 
