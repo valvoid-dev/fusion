@@ -26,6 +26,7 @@ use Valvoid\Fusion\Tasks\Download\Download;
 use Valvoid\Fusion\Tasks\Image\Image;
 use Valvoid\Fusion\Tasks\Inflate\Inflate;
 use Valvoid\Fusion\Tasks\Extend\Extend;
+use Valvoid\Fusion\Tasks\Remove\Remove;
 use Valvoid\Fusion\Tasks\Snap\Snap;
 use Valvoid\Fusion\Tasks\Register\Register;
 use Valvoid\Fusion\Tasks\Replicate\Replicate;
@@ -72,6 +73,10 @@ return [
             "image" => Image::class,
             "inflate" => Inflate::class,
             "register" => Register::class
+        ],
+        "remove" => [
+            "image" => Image::class,
+            "remove" => Remove::class
         ]
     ]
 ];
